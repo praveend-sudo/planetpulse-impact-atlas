@@ -20,7 +20,7 @@ export const Route = createFileRoute("/modules/segments/$segmentId")({
 function SegmentPage() {
   const { KPIS, TARGETS, branchName, kpi, user, daysUntil } = useData();
   const { segmentId } = Route.useParams();
-  const { segments, tasks, workTasks, role, me, signoffs, signOff, patchSegment, readOnly } = useApp();
+  const { segments, tasks, workTasks, role, me, signoffs, signOff, patchSegment } = useApp();
   const s = segments.find((x) => x.id === segmentId);
   if (!s) return <EmptyState title="We could not find that segment" hint="Go back to Segments and owners to see every segment." />;
   const ts = tasks.filter((t) => s.kpis.includes(t.kpi));
@@ -29,8 +29,8 @@ function SegmentPage() {
   const work = workTasks.filter((w) => w.segment === s.id);
   const targets = TARGETS.filter((t) => s.kpis.includes(t.kpi));
   const signed = signoffs.includes(s.id);
-  const mayEdit = !readOnly && role === "esg_head";
-  const maySign = !readOnly && (role === "esg_head" || (role === "segment_owner" && (s.owner === me.id || s.deputy === me.id)));
+  const mayEdit = role === "esg_head";
+  const maySign = mayEdit || (role === "segment_owner" && (s.owner === me.id || s.deputy === me.id));
   const unmapped = KPIS.filter((k) => !segments.some((x) => x.kpis.includes(k.code)));
   return (
     <>

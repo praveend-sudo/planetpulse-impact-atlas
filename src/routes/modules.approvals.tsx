@@ -28,11 +28,11 @@ const checksOf = (t: DataTask, def: Kpi) => {
 
 function Approvals() {
   const { branchName, kpi } = useData();
-  const { tasks, role, me, patchTask, readOnly } = useApp();
+  const { tasks, role, me, patchTask } = useApp();
   const [reject, setReject] = useState<DataTask | null>(null);
   const [reason, setReason] = useState("");
   const [preview, setPreview] = useState<DataTask | null>(null);
-  const canAct = !readOnly && (role === "checker" || role === "esg_head" || role === "segment_owner");
+  const canAct = role === "checker" || role === "esg_head" || role === "segment_owner";
   const queue = tasks.filter((t) => awaitsApproval(t.status) && (role !== "checker" || t.checker === me.id));
   const clean = queue.filter((t) => t.status === "checked" && t.enteredBy !== me.name);
   const approve = (t: DataTask) =>

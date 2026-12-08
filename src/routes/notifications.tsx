@@ -23,7 +23,7 @@ const CHIPS: TaskStatus[] = ["received", "in_progress", "submitted", "checked", 
 
 function NotificationsPage() {
   const { branchName, kpi, user, daysUntil } = useData();
-  const { alerts, readAlert, readAllAlerts, tasks, readOnly } = useApp();
+  const { alerts, readAlert, readAllAlerts, tasks } = useApp();
   const [type, setType] = useState<AlertType | "all">("all");
   const shown = alerts.filter((a) => type === "all" || a.type === type);
   const late = tasks
@@ -33,7 +33,7 @@ function NotificationsPage() {
   return (
     <>
       <PageHeader title="Alerts and notifications" subtitle="Everything that needs attention, and who is told when a task runs late.">
-        <Button variant="outline" disabled={readOnly} onClick={readAllAlerts}>Mark all as read</Button>
+        <Button variant="outline" onClick={readAllAlerts}>Mark all as read</Button>
       </PageHeader>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel title="Notification centre">
@@ -56,7 +56,7 @@ function NotificationsPage() {
                   </div>
                   <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
                     <Button asChild size="sm" variant="outline"><Link to={a.link}>Open</Link></Button>
-                    {!a.read ? <Button size="sm" variant="ghost" disabled={readOnly} onClick={() => readAlert(a.id)}>Mark read</Button> : null}
+                    {!a.read ? <Button size="sm" variant="ghost" onClick={() => readAlert(a.id)}>Mark read</Button> : null}
                   </div>
                 </li>
               ))}

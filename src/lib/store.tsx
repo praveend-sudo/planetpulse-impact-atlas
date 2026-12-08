@@ -9,15 +9,7 @@ import {
   type Alert, type AuditAction, type AuditEntry, type CalEvent, type DataTask, type Loan, type ReportId,
   type ReportStatus, type Role, type Segment, type User, type WorkTask,
 } from "./reference";
-import { canChangeDemoData } from "./rules";
 import { localTime } from "./snapshot";
-
-// Temporary step 2 lock: role switching still changes the view, but nothing is saved before sign-in.
-function changesLocked(): boolean {
-  if (canChangeDemoData()) return false;
-  toast.info("This demo is view-only", { description: "Changes stay locked until sign-in and role permissions are added." });
-  return true;
-}
 
 type State = {
   role: Role;
@@ -124,10 +116,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return {
       ...s,
       me,
-      readOnly: !canChangeDemoData() || READ_ONLY_ROLES.includes(s.role),
+      readOnly: READ_ONLY_ROLES.includes(s.role),
       setRole: (role) => setS((p) => ({ ...p, role })),
       patchTask: (id, patch, action, detail) => {
-        if (changesLocked()) return;
         const t = s.tasks.find((x) => x.id === id);
         if (!t) return;
         save(() => db.saveTask(c, t, patch, data.kpi(t.kpi).unit));
@@ -138,38 +129,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }));
       },
       patchWorkTask: (id, patch) => {
-        if (changesLocked()) return;
         const w = s.workTasks.find((x) => x.id === id);
         if (!w) return;
         save(() => db.saveWorkTask(c, w, patch));
         setS((p) => ({ ...p, workTasks: p.workTasks.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
       },
       addWorkTask: (t) => {
-        if (changesLocked()) return;
         const w = { ...t, uid: crypto.randomUUID() };
         save(() => db.createWorkTask(c, w));
         const a = logged("created", `Work task: ${w.title}`, `Assigned to ${data.user(w.owner).name}, due ${w.due}`, null);
         setS((p) => ({ ...p, workTasks: [w, ...p.workTasks], audit: [a, ...p.audit] }));
       },
       readAlert: (id) => {
-        if (changesLocked()) return;
         save(() => db.markAlertsRead(c, [id]));
         setS((p) => ({ ...p, alerts: p.alerts.map((a) => (a.id === id ? { ...a, read: true } : a)) }));
       },
       readAllAlerts: () => {
-        if (changesLocked()) return;
         const ids = s.alerts.filter((a) => !a.read).map((a) => a.id);
         save(() => db.markAlertsRead(c, ids));
         setS((p) => ({ ...p, alerts: p.alerts.map((a) => ({ ...a, read: true })) }));
       },
       addAlert: (a) => {
-        if (changesLocked()) return;
         const alert: Alert = { ...a, id: crypto.randomUUID(), read: false, at: data.DEMO_TODAY };
         save(() => db.createAlert(c, alert));
         setS((p) => ({ ...p, alerts: [alert, ...p.alerts] }));
       },
       patchLoan: (ref, patch) => {
-        if (changesLocked()) return;
         const l = s.loans.find((x) => x.ref === ref);
         if (!l) return;
         const next = { ...l, ...patch };
@@ -181,41 +166,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }));
       },
       moveEvent: (id, date) => {
-        if (changesLocked()) return;
         const e = s.events.find((x) => x.id === id);
         save(() => db.moveCalendarEvent(id, date));
         const a = logged("edited", `Calendar event: ${e?.title ?? id}`, `Moved to ${date}`, null);
         setS((p) => ({ ...p, events: p.events.map((x) => (x.id === id ? { ...x, date } : x)), audit: [a, ...p.audit] }));
       },
       addEvents: (list) => {
-        if (changesLocked()) return;
         const events = list.map((e) => ({ ...e, id: crypto.randomUUID() }));
         save(() => db.createEvents(c, events));
         setS((p) => ({ ...p, events: [...p.events, ...events] }));
       },
       signOff: (segmentId) => {
-        if (changesLocked()) return;
         const seg = s.segments.find((x) => x.id === segmentId);
         save(() => db.signOffSegment(c, segmentId));
         const a = logged("approved", `Segment: ${seg?.name ?? segmentId}`, `Segment signed off for ${data.CURRENT_PERIOD}`, null);
         setS((p) => ({ ...p, signoffs: [...p.signoffs, segmentId], audit: [a, ...p.audit] }));
       },
       patchSegment: (id, patch) => {
-        if (changesLocked()) return;
         const seg = s.segments.find((x) => x.id === id);
         if (!seg) return;
         save(() => db.saveSegment(c, seg, patch));
         setS((p) => ({ ...p, segments: p.segments.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
       },
       addSegment: (seg) => {
-        if (changesLocked()) return;
         const next = { ...seg, id: crypto.randomUUID() };
         save(() => db.createSegment(c, next));
         const a = logged("created", `Segment: ${next.name}`, `Owner ${data.user(next.owner).name}`, null);
         setS((p) => ({ ...p, segments: [...p.segments, next], audit: [a, ...p.audit] }));
       },
       setReportStatus: (id, status) => {
-        if (changesLocked()) return;
         save(() => db.saveReportStatus(c, id, status));
         setS((p) => ({
           ...p,
@@ -224,19 +203,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }));
       },
       setThreshold: (threshold) => {
-        if (changesLocked()) return;
         if (thresholdTimer.current) clearTimeout(thresholdTimer.current);
         thresholdTimer.current = setTimeout(() => save(() => db.saveThreshold(c, threshold)), 600);
         setS((p) => ({ ...p, threshold }));
       },
       toggleMaterial: (id) => {
-        if (changesLocked()) return;
         const on = !s.material.includes(id);
         save(() => db.saveMaterial(id, on));
         setS((p) => ({ ...p, material: on ? [...p.material, id] : p.material.filter((x) => x !== id) }));
       },
       log: (action, entity, detail, kpi = null) => {
-        if (changesLocked()) return;
         const a = logged(action, entity, detail, kpi);
         setS((p) => ({ ...p, audit: [a, ...p.audit] }));
       },

@@ -22,8 +22,8 @@ export const Route = createFileRoute("/modules/segments/")({
 
 function Segments() {
   const { DEPARTMENTS, USERS, user, ROLE_USER } = useData();
-  const { segments, role, patchSegment, addSegment, signoffs, readOnly } = useApp();
-  const canEdit = !readOnly && role === "esg_head";
+  const { segments, role, patchSegment, addSegment, signoffs } = useApp();
+  const canEdit = role === "esg_head";
   const [adding, setAdding] = useState(false);
   const [d, setD] = useState({ name: "", pillar: "E" as Pillar, dept: "Sustainability", owner: ROLE_USER.esg_head });
   const depts = DEPARTMENTS.filter((x) => segments.some((s) => s.dept === x || user(s.deputy).dept === x));

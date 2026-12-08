@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  canChangeDemoData,
   canFinalise,
   canSubmitExtraction,
   escalationLevel,
@@ -14,12 +13,6 @@ import {
 const base = {
   min: 0, max: 500000, thresholdPct: 25, unit: "kWh", expectedUnit: "kWh", period: "Dec 2026", expectedPeriod: "Dec 2026",
 };
-
-describe("pre-sign-in demo access", () => {
-  it("keeps every demo change locked", () => {
-    expect(canChangeDemoData()).toBe(false);
-  });
-});
 
 describe("rule checks on submit", () => {
   it("flags a missing value", () => {

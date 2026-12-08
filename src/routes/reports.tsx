@@ -20,7 +20,7 @@ const TONE: Record<ReportStatus, ChipTone> = { Draft: "neutral", "In review": "w
 
 function Reports() {
   const { REPORTS, kpi } = useData();
-  const { tasks, reportStatus, setReportStatus, role, log, readOnly } = useApp();
+  const { tasks, reportStatus, setReportStatus, role, log } = useApp();
   const [period, setPeriod] = useState<Partial<Record<ReportId, string>>>({});
   return (
     <>
@@ -49,11 +49,11 @@ function Reports() {
               <div className="mt-1 flex flex-wrap gap-1">{r.feeds.map((c) => <Chip key={c} tone="info" className="cursor-help"><span title={kpi(c).name}>{c}</span></Chip>)}</div>
               {!ok ? <p className="mt-3 flex items-start gap-2 rounded-lg bg-warn/20 p-2 text-xs"><Lock className="mt-0.5 size-3.5 shrink-0" /> Final is blocked: {waiting} of {feeding.length} sample values that feed this report are not approved yet.</p> : null}
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button variant="outline" disabled={readOnly} onClick={() => { setReportStatus(r.id, status === "Draft" ? "In review" : status); toast.success(`${r.title} generated for ${p}`, { description: `Filled from approved values, ${pct}% complete.` }); }}><FileCog className="size-4" /> Generate</Button>
+                <Button variant="outline" onClick={() => { setReportStatus(r.id, status === "Draft" ? "In review" : status); toast.success(`${r.title} generated for ${p}`, { description: `Filled from approved values, ${pct}% complete.` }); }}><FileCog className="size-4" /> Generate</Button>
                 {r.exports.map((e) => (
-                  <Button key={e} variant="outline" disabled={readOnly} onClick={() => { log("exported", `${r.title}, ${p}`, `Export to ${e} requested`); toast(`Export to ${e} is added in step 8`, { description: "The request is recorded in the audit trail." }); }}><Download className="size-4" /> Export to {e}</Button>
+                  <Button key={e} variant="outline" onClick={() => { log("exported", `${r.title}, ${p}`, `Export to ${e} requested`); toast(`Export to ${e} is added in step 8`, { description: "The request is recorded in the audit trail." }); }}><Download className="size-4" /> Export to {e}</Button>
                 ))}
-                <Button disabled={readOnly || !ok || role !== "esg_head" || status === "Final"} onClick={() => { setReportStatus(r.id, "Final"); toast.success(`${r.title} marked Final`); }}>Mark as Final</Button>
+                <Button disabled={!ok || role !== "esg_head" || status === "Final"} onClick={() => { setReportStatus(r.id, "Final"); toast.success(`${r.title} marked Final`); }}>Mark as Final</Button>
               </div>
               {role !== "esg_head" ? <p className="mt-2 text-xs text-muted-foreground">Only the ESG Head can mark a report Final.</p> : null}
             </Panel>

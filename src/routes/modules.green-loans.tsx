@@ -21,8 +21,8 @@ const TONE: Record<TagStatus, ChipTone> = { eligible: "good", not_eligible: "neu
 
 function GreenLoans() {
   const { TAXONOMY } = useData();
-  const { loans, patchLoan, role, me, readOnly } = useApp();
-  const canTag = !readOnly && (role === "credit_officer" || role === "esg_head");
+  const { loans, patchLoan, role, me } = useApp();
+  const canTag = role === "credit_officer" || role === "esg_head";
   const [loan, setLoan] = useState<Loan | null>(null);
   const [cat, setCat] = useState("none");
   const [ticked, setTicked] = useState<string[]>([]);
