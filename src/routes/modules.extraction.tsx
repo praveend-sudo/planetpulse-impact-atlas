@@ -184,7 +184,7 @@ function Extraction() {
             <p className="text-sm">
               Fields at or above <span className="font-bold">{Math.round(threshold * 100)}%</span> are marked <Tip tip="The AI is confident enough that no confirmation is needed">Clear</Tip>. Anything lower is marked <Tip tip="A person must confirm or correct the value before it can be submitted">Review</Tip>. The bank sets this level (default 90%).
             </p>
-            <Slider className="mt-3 max-w-md" min={50} max={99} step={1} value={[Math.round(threshold * 100)]} disabled={role !== "esg_head"} onValueChange={(v) => setThreshold((v[0] ?? 90) / 100)} aria-label="Confidence threshold" />
+            <Slider className="mt-3 max-w-md" min={50} max={99} step={1} value={[Math.round(threshold * 100)]} disabled={readOnly || role !== "esg_head"} onValueChange={(v) => setThreshold((v[0] ?? 90) / 100)} aria-label="Confidence threshold" />
           </div>
           <p className="text-xs text-muted-foreground">{role === "esg_head" ? "You can change this as ESG Head." : "Only the ESG Head or an admin can change this."}</p>
         </div>

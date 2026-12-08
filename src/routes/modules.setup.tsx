@@ -24,8 +24,8 @@ const ANSWERS = ["Yes", "Partly", "No"] as const;
 
 function Setup() {
   const { BANK, FRAMEWORKS, TOPICS } = useData();
-  const { segments, material, toggleMaterial, role } = useApp();
-  const canEdit = role === "esg_head";
+  const { segments, material, toggleMaterial, role, readOnly } = useApp();
+  const canEdit = !readOnly && role === "esg_head";
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<number[]>([0, 0, 0, 0, 1, 0, 0, 0]);
   const [fw, setFw] = useState(FRAMEWORKS.map((f) => f.code));

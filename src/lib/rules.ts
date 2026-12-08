@@ -3,6 +3,9 @@ import type { TaskStatus } from "./reference";
 
 export type Check = { rule: "missing" | "range" | "variance" | "period" | "unit"; message: string };
 
+/** Step 2 is view-only until sign-in and role-based permissions replace the demo access rules. */
+export const canChangeDemoData = () => false;
+
 export function variancePct(value: number, prev: number): number {
   if (prev === 0) return value === 0 ? 0 : 100;
   return ((value - prev) / Math.abs(prev)) * 100;

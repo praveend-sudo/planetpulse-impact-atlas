@@ -35,7 +35,7 @@ function CalendarPage() {
   const { CAL_TEMPLATES, REPORTS, countdown, DEMO_TODAY } = useData();
   const { view = "month" } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { events, moveEvent, addEvents, role, tasks, log } = useApp();
+  const { events, moveEvent, addEvents, role, tasks, log, readOnly } = useApp();
   const [month, setMonth] = useState(`${DEMO_TODAY.slice(0, 7)}-01`);
   const [selected, setSelected] = useState<CalEvent | null>(null);
   const [pending, setPending] = useState<{ id: string; date: string } | null>(null);
@@ -43,7 +43,7 @@ function CalendarPage() {
   const [draft, setDraft] = useState({ title: "", date: "2027-02-10" });
   const [tpl, setTpl] = useState("quarterly");
   const [period, setPeriod] = useState("Q1 2027");
-  const canEdit = role === "esg_head";
+  const canEdit = !readOnly && role === "esg_head";
   const shift = (n: number) => setMonth(format(addMonths(parseISO(month), n), "yyyy-MM-dd"));
   const sorted = [...events].sort((a, b) => a.date.localeCompare(b.date));
   const linked = (e: CalEvent) => tasks.filter((t) => t.due <= e.date && !isApproved(t.status)).length;

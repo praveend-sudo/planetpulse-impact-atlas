@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  Bell, Boxes, FileText, Globe2, Landmark, LayoutDashboard, Leaf, LogOut, Menu, Search, Settings, Target, UserCircle, Users,
+  Bell, Boxes, FileText, Globe2, Landmark, LayoutDashboard, Leaf, Lock, LogOut, Menu, Search, Settings, Target, UserCircle, Users,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -132,7 +132,7 @@ function GlobalSearch() {
 }
 
 function Notifications() {
-  const { alerts, readAlert, readAllAlerts } = useApp();
+  const { alerts, readAlert, readAllAlerts, readOnly } = useApp();
   const [open, setOpen] = useState(false);
   const unread = alerts.filter((a) => !a.read).length;
   return (
@@ -150,7 +150,7 @@ function Notifications() {
       <PopoverContent align="end" className="w-96 max-w-[calc(100vw-2rem)] p-0">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <p className="text-sm font-bold">Notifications</p>
-          <button type="button" className="text-xs font-semibold text-primary hover:underline" onClick={readAllAlerts}>
+          <button type="button" disabled={readOnly} className="text-xs font-semibold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50" onClick={readAllAlerts}>
             Mark all as read
           </button>
         </div>
@@ -160,7 +160,8 @@ function Notifications() {
               <button
                 type="button"
                 onClick={() => readAlert(a.id)}
-                className={cn("flex w-full gap-3 border-b border-border px-4 py-3 text-left text-sm hover:bg-muted", !a.read && "bg-accent/40")}
+                disabled={readOnly}
+                className={cn("flex w-full gap-3 border-b border-border px-4 py-3 text-left text-sm hover:bg-muted disabled:cursor-not-allowed", !a.read && "bg-accent/40")}
               >
                 <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", a.read ? "bg-border" : "bg-destructive")} />
                 <span className="min-w-0">
@@ -220,6 +221,7 @@ function RoleSwitcher() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { BANK } = useData();
+  const { readOnly } = useApp();
   const [menu, setMenu] = useState(false);
   return (
     <div className="min-h-screen bg-background">
@@ -254,7 +256,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             <RoleSwitcher />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1500px] px-4 py-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1500px] px-4 py-6 lg:px-8">
+          {readOnly ? (
+            <p className="mb-5 flex items-start gap-2 rounded-lg border border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
+              <Lock className="mt-0.5 size-4 shrink-0" />
+              <span><span className="font-semibold text-foreground">View-only demo.</span> Changes are locked until sign-in and role permissions are added.</span>
+            </p>
+          ) : null}
+          {children}
+        </main>
       </div>
     </div>
   );

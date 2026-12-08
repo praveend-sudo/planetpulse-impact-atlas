@@ -14,8 +14,8 @@ export const Route = createFileRoute("/modules/materiality")({
 
 function Materiality() {
   const { SURVEY_GROUPS, TOPICS } = useData();
-  const { material, toggleMaterial, role } = useApp();
-  const canEdit = role === "esg_head";
+  const { material, toggleMaterial, role, readOnly } = useApp();
+  const canEdit = !readOnly && role === "esg_head";
   const x = (v: number) => ((v - 2) / 3) * 100;
   return (
     <>
