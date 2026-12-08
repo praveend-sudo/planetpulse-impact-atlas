@@ -11,7 +11,8 @@ export const Route = createFileRoute("/social")({
 });
 
 function Page() {
-  const search = Route.useSearch();
+  const raw = Route.useSearch();
+  const search = { view: raw.view ?? "quarter", region: raw.region ?? "all", dept: raw.dept ?? "all" };
   const navigate = Route.useNavigate();
   return (
     <PillarPage

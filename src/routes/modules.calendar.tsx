@@ -19,7 +19,7 @@ import { viewSearch } from "@/lib/search";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/modules/calendar")({
-  validateSearch: viewSearch("month"),
+  validateSearch: viewSearch,
   head: () => pageHead("ESG reporting calendar", "Milestones for every reporting cycle: cut-offs, submissions, reviews, sign-offs, board dates and filings."),
   component: CalendarPage,
 });
@@ -31,7 +31,7 @@ const APPLY_TO = [
 ];
 
 function CalendarPage() {
-  const { view } = Route.useSearch();
+  const { view = "month" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { events, moveEvent, addEvents, role, tasks, log } = useApp();
   const [month, setMonth] = useState("2027-01-01");

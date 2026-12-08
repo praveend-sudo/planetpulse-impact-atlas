@@ -40,11 +40,11 @@ export function SeriesChart({
         {legend ? <Legend iconType="circle" /> : null}
         {series.map((s) =>
           s.kind === "bar" ? (
-            <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} radius={[4, 4, 0, 0]} maxBarSize={36} {...(s.stack ? { stackId: s.stack } : {})} />
+            <Bar isAnimationActive={false} key={s.key} dataKey={s.key} name={s.name} fill={s.color} radius={[4, 4, 0, 0]} maxBarSize={36} {...(s.stack ? { stackId: s.stack } : {})} />
           ) : s.kind === "area" ? (
-            <Area key={s.key} dataKey={s.key} name={s.name} stroke={s.color} fill={s.color} fillOpacity={0.18} strokeWidth={2} type="monotone" />
+            <Area isAnimationActive={false} key={s.key} dataKey={s.key} name={s.name} stroke={s.color} fill={s.color} fillOpacity={0.18} strokeWidth={2} type="monotone" />
           ) : (
-            <Line key={s.key} dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={2.5} type="monotone" dot={{ r: 3 }} {...(s.dashed ? { strokeDasharray: "5 4" } : {})} connectNulls={false} />
+            <Line isAnimationActive={false} key={s.key} dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={2.5} type="monotone" dot={{ r: 3 }} {...(s.dashed ? { strokeDasharray: "5 4" } : {})} connectNulls={false} />
           ),
         )}
       </ComposedChart>
@@ -67,7 +67,7 @@ export function GradientTrend({ data, height = 220 }: { data: { q: string; value
         <XAxis dataKey="q" tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)" }} />
         <YAxis domain={[0, 60]} tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)" }} tickFormatter={(v) => `${v}%`} width={48} />
         <Tooltip formatter={(v) => `${v}%`} contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", background: "var(--card)", color: "var(--ink)" }} />
-        <Line dataKey="value" name="Overall ESG score" stroke="url(#pp-trend)" strokeWidth={4} type="monotone" dot={{ r: 4, fill: "var(--card)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
+        <Line isAnimationActive={false} dataKey="value" name="Overall ESG score" stroke="url(#pp-trend)" strokeWidth={4} type="monotone" dot={{ r: 4, fill: "var(--card)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
       </ComposedChart>
     </ChartFrame>
   );

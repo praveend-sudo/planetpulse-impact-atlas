@@ -13,14 +13,29 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as EnvironmentalRouteImport } from './routes/environmental'
 import { Route as GovernanceRouteImport } from './routes/governance'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as SdgRouteImport } from './routes/sdg'
 import { Route as SocialRouteImport } from './routes/social'
+import { Route as TargetsRouteImport } from './routes/targets'
 import { Route as ModulesIndexRouteImport } from './routes/modules.index'
 import { Route as ModulesApprovalsRouteImport } from './routes/modules.approvals'
+import { Route as ModulesAuditTrailRouteImport } from './routes/modules.audit-trail'
 import { Route as ModulesCalendarRouteImport } from './routes/modules.calendar'
+import { Route as ModulesCarbonRouteImport } from './routes/modules.carbon'
 import { Route as ModulesExtractionRouteImport } from './routes/modules.extraction'
+import { Route as ModulesGreenLoansRouteImport } from './routes/modules.green-loans'
+import { Route as ModulesIntegrationsRouteImport } from './routes/modules.integrations'
+import { Route as ModulesKpiLibraryRouteImport } from './routes/modules.kpi-library'
+import { Route as ModulesMaterialityRouteImport } from './routes/modules.materiality'
+import { Route as ModulesQuestionnairesRouteImport } from './routes/modules.questionnaires'
+import { Route as ModulesScreeningRouteImport } from './routes/modules.screening'
+import { Route as ModulesSetupRouteImport } from './routes/modules.setup'
 import { Route as ModulesTasksRouteImport } from './routes/modules.tasks'
 import { Route as ModulesDataCollectionIndexRouteImport } from './routes/modules.data-collection.index'
 import { Route as ModulesDataCollectionTaskIdRouteImport } from './routes/modules.data-collection.$taskId'
+import { Route as ModulesSegmentsIndexRouteImport } from './routes/modules.segments.index'
+import { Route as ModulesSegmentsSegmentIdRouteImport } from './routes/modules.segments.$segmentId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -42,9 +57,29 @@ const NotificationsRoute = NotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SdgRoute = SdgRouteImport.update({
+  id: '/sdg',
+  path: '/sdg',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SocialRoute = SocialRouteImport.update({
   id: '/social',
   path: '/social',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TargetsRoute = TargetsRouteImport.update({
+  id: '/targets',
+  path: '/targets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ModulesIndexRoute = ModulesIndexRouteImport.update({
@@ -57,14 +92,59 @@ const ModulesApprovalsRoute = ModulesApprovalsRouteImport.update({
   path: '/modules/approvals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModulesAuditTrailRoute = ModulesAuditTrailRouteImport.update({
+  id: '/modules/audit-trail',
+  path: '/modules/audit-trail',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ModulesCalendarRoute = ModulesCalendarRouteImport.update({
   id: '/modules/calendar',
   path: '/modules/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModulesCarbonRoute = ModulesCarbonRouteImport.update({
+  id: '/modules/carbon',
+  path: '/modules/carbon',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ModulesExtractionRoute = ModulesExtractionRouteImport.update({
   id: '/modules/extraction',
   path: '/modules/extraction',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesGreenLoansRoute = ModulesGreenLoansRouteImport.update({
+  id: '/modules/green-loans',
+  path: '/modules/green-loans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesIntegrationsRoute = ModulesIntegrationsRouteImport.update({
+  id: '/modules/integrations',
+  path: '/modules/integrations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesKpiLibraryRoute = ModulesKpiLibraryRouteImport.update({
+  id: '/modules/kpi-library',
+  path: '/modules/kpi-library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesMaterialityRoute = ModulesMaterialityRouteImport.update({
+  id: '/modules/materiality',
+  path: '/modules/materiality',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesQuestionnairesRoute = ModulesQuestionnairesRouteImport.update({
+  id: '/modules/questionnaires',
+  path: '/modules/questionnaires',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesScreeningRoute = ModulesScreeningRouteImport.update({
+  id: '/modules/screening',
+  path: '/modules/screening',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesSetupRoute = ModulesSetupRouteImport.update({
+  id: '/modules/setup',
+  path: '/modules/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ModulesTasksRoute = ModulesTasksRouteImport.update({
@@ -84,34 +164,75 @@ const ModulesDataCollectionTaskIdRoute =
     path: '/modules/data-collection/$taskId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ModulesSegmentsIndexRoute = ModulesSegmentsIndexRouteImport.update({
+  id: '/modules/segments/',
+  path: '/modules/segments/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesSegmentsSegmentIdRoute =
+  ModulesSegmentsSegmentIdRouteImport.update({
+    id: '/modules/segments/$segmentId',
+    path: '/modules/segments/$segmentId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/environmental': typeof EnvironmentalRoute
   '/governance': typeof GovernanceRoute
   '/notifications': typeof NotificationsRoute
+  '/profile': typeof ProfileRoute
+  '/reports': typeof ReportsRoute
+  '/sdg': typeof SdgRoute
   '/social': typeof SocialRoute
+  '/targets': typeof TargetsRoute
   '/modules/approvals': typeof ModulesApprovalsRoute
+  '/modules/audit-trail': typeof ModulesAuditTrailRoute
   '/modules/calendar': typeof ModulesCalendarRoute
+  '/modules/carbon': typeof ModulesCarbonRoute
   '/modules/extraction': typeof ModulesExtractionRoute
+  '/modules/green-loans': typeof ModulesGreenLoansRoute
+  '/modules/integrations': typeof ModulesIntegrationsRoute
+  '/modules/kpi-library': typeof ModulesKpiLibraryRoute
+  '/modules/materiality': typeof ModulesMaterialityRoute
+  '/modules/questionnaires': typeof ModulesQuestionnairesRoute
+  '/modules/screening': typeof ModulesScreeningRoute
+  '/modules/setup': typeof ModulesSetupRoute
   '/modules/tasks': typeof ModulesTasksRoute
   '/modules/': typeof ModulesIndexRoute
   '/modules/data-collection/$taskId': typeof ModulesDataCollectionTaskIdRoute
+  '/modules/segments/$segmentId': typeof ModulesSegmentsSegmentIdRoute
   '/modules/data-collection/': typeof ModulesDataCollectionIndexRoute
+  '/modules/segments/': typeof ModulesSegmentsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/environmental': typeof EnvironmentalRoute
   '/governance': typeof GovernanceRoute
   '/notifications': typeof NotificationsRoute
+  '/profile': typeof ProfileRoute
+  '/reports': typeof ReportsRoute
+  '/sdg': typeof SdgRoute
   '/social': typeof SocialRoute
+  '/targets': typeof TargetsRoute
   '/modules/approvals': typeof ModulesApprovalsRoute
+  '/modules/audit-trail': typeof ModulesAuditTrailRoute
   '/modules/calendar': typeof ModulesCalendarRoute
+  '/modules/carbon': typeof ModulesCarbonRoute
   '/modules/extraction': typeof ModulesExtractionRoute
+  '/modules/green-loans': typeof ModulesGreenLoansRoute
+  '/modules/integrations': typeof ModulesIntegrationsRoute
+  '/modules/kpi-library': typeof ModulesKpiLibraryRoute
+  '/modules/materiality': typeof ModulesMaterialityRoute
+  '/modules/questionnaires': typeof ModulesQuestionnairesRoute
+  '/modules/screening': typeof ModulesScreeningRoute
+  '/modules/setup': typeof ModulesSetupRoute
   '/modules/tasks': typeof ModulesTasksRoute
   '/modules': typeof ModulesIndexRoute
   '/modules/data-collection/$taskId': typeof ModulesDataCollectionTaskIdRoute
+  '/modules/segments/$segmentId': typeof ModulesSegmentsSegmentIdRoute
   '/modules/data-collection': typeof ModulesDataCollectionIndexRoute
+  '/modules/segments': typeof ModulesSegmentsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -119,14 +240,29 @@ export interface FileRoutesById {
   '/environmental': typeof EnvironmentalRoute
   '/governance': typeof GovernanceRoute
   '/notifications': typeof NotificationsRoute
+  '/profile': typeof ProfileRoute
+  '/reports': typeof ReportsRoute
+  '/sdg': typeof SdgRoute
   '/social': typeof SocialRoute
+  '/targets': typeof TargetsRoute
   '/modules/approvals': typeof ModulesApprovalsRoute
+  '/modules/audit-trail': typeof ModulesAuditTrailRoute
   '/modules/calendar': typeof ModulesCalendarRoute
+  '/modules/carbon': typeof ModulesCarbonRoute
   '/modules/extraction': typeof ModulesExtractionRoute
+  '/modules/green-loans': typeof ModulesGreenLoansRoute
+  '/modules/integrations': typeof ModulesIntegrationsRoute
+  '/modules/kpi-library': typeof ModulesKpiLibraryRoute
+  '/modules/materiality': typeof ModulesMaterialityRoute
+  '/modules/questionnaires': typeof ModulesQuestionnairesRoute
+  '/modules/screening': typeof ModulesScreeningRoute
+  '/modules/setup': typeof ModulesSetupRoute
   '/modules/tasks': typeof ModulesTasksRoute
   '/modules/': typeof ModulesIndexRoute
   '/modules/data-collection/$taskId': typeof ModulesDataCollectionTaskIdRoute
+  '/modules/segments/$segmentId': typeof ModulesSegmentsSegmentIdRoute
   '/modules/data-collection/': typeof ModulesDataCollectionIndexRoute
+  '/modules/segments/': typeof ModulesSegmentsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -135,42 +271,87 @@ export interface FileRouteTypes {
     | '/environmental'
     | '/governance'
     | '/notifications'
+    | '/profile'
+    | '/reports'
+    | '/sdg'
     | '/social'
+    | '/targets'
     | '/modules/approvals'
+    | '/modules/audit-trail'
     | '/modules/calendar'
+    | '/modules/carbon'
     | '/modules/extraction'
+    | '/modules/green-loans'
+    | '/modules/integrations'
+    | '/modules/kpi-library'
+    | '/modules/materiality'
+    | '/modules/questionnaires'
+    | '/modules/screening'
+    | '/modules/setup'
     | '/modules/tasks'
     | '/modules/'
     | '/modules/data-collection/$taskId'
+    | '/modules/segments/$segmentId'
     | '/modules/data-collection/'
+    | '/modules/segments/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/environmental'
     | '/governance'
     | '/notifications'
+    | '/profile'
+    | '/reports'
+    | '/sdg'
     | '/social'
+    | '/targets'
     | '/modules/approvals'
+    | '/modules/audit-trail'
     | '/modules/calendar'
+    | '/modules/carbon'
     | '/modules/extraction'
+    | '/modules/green-loans'
+    | '/modules/integrations'
+    | '/modules/kpi-library'
+    | '/modules/materiality'
+    | '/modules/questionnaires'
+    | '/modules/screening'
+    | '/modules/setup'
     | '/modules/tasks'
     | '/modules'
     | '/modules/data-collection/$taskId'
+    | '/modules/segments/$segmentId'
     | '/modules/data-collection'
+    | '/modules/segments'
   id:
     | '__root__'
     | '/'
     | '/environmental'
     | '/governance'
     | '/notifications'
+    | '/profile'
+    | '/reports'
+    | '/sdg'
     | '/social'
+    | '/targets'
     | '/modules/approvals'
+    | '/modules/audit-trail'
     | '/modules/calendar'
+    | '/modules/carbon'
     | '/modules/extraction'
+    | '/modules/green-loans'
+    | '/modules/integrations'
+    | '/modules/kpi-library'
+    | '/modules/materiality'
+    | '/modules/questionnaires'
+    | '/modules/screening'
+    | '/modules/setup'
     | '/modules/tasks'
     | '/modules/'
     | '/modules/data-collection/$taskId'
+    | '/modules/segments/$segmentId'
     | '/modules/data-collection/'
+    | '/modules/segments/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -178,14 +359,29 @@ export interface RootRouteChildren {
   EnvironmentalRoute: typeof EnvironmentalRoute
   GovernanceRoute: typeof GovernanceRoute
   NotificationsRoute: typeof NotificationsRoute
+  ProfileRoute: typeof ProfileRoute
+  ReportsRoute: typeof ReportsRoute
+  SdgRoute: typeof SdgRoute
   SocialRoute: typeof SocialRoute
+  TargetsRoute: typeof TargetsRoute
   ModulesApprovalsRoute: typeof ModulesApprovalsRoute
+  ModulesAuditTrailRoute: typeof ModulesAuditTrailRoute
   ModulesCalendarRoute: typeof ModulesCalendarRoute
+  ModulesCarbonRoute: typeof ModulesCarbonRoute
   ModulesExtractionRoute: typeof ModulesExtractionRoute
+  ModulesGreenLoansRoute: typeof ModulesGreenLoansRoute
+  ModulesIntegrationsRoute: typeof ModulesIntegrationsRoute
+  ModulesKpiLibraryRoute: typeof ModulesKpiLibraryRoute
+  ModulesMaterialityRoute: typeof ModulesMaterialityRoute
+  ModulesQuestionnairesRoute: typeof ModulesQuestionnairesRoute
+  ModulesScreeningRoute: typeof ModulesScreeningRoute
+  ModulesSetupRoute: typeof ModulesSetupRoute
   ModulesTasksRoute: typeof ModulesTasksRoute
   ModulesIndexRoute: typeof ModulesIndexRoute
   ModulesDataCollectionTaskIdRoute: typeof ModulesDataCollectionTaskIdRoute
+  ModulesSegmentsSegmentIdRoute: typeof ModulesSegmentsSegmentIdRoute
   ModulesDataCollectionIndexRoute: typeof ModulesDataCollectionIndexRoute
+  ModulesSegmentsIndexRoute: typeof ModulesSegmentsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -218,11 +414,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sdg': {
+      id: '/sdg'
+      path: '/sdg'
+      fullPath: '/sdg'
+      preLoaderRoute: typeof SdgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/social': {
       id: '/social'
       path: '/social'
       fullPath: '/social'
       preLoaderRoute: typeof SocialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/targets': {
+      id: '/targets'
+      path: '/targets'
+      fullPath: '/targets'
+      preLoaderRoute: typeof TargetsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/modules/': {
@@ -239,6 +463,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModulesApprovalsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/modules/audit-trail': {
+      id: '/modules/audit-trail'
+      path: '/modules/audit-trail'
+      fullPath: '/modules/audit-trail'
+      preLoaderRoute: typeof ModulesAuditTrailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/modules/calendar': {
       id: '/modules/calendar'
       path: '/modules/calendar'
@@ -246,11 +477,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModulesCalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/modules/carbon': {
+      id: '/modules/carbon'
+      path: '/modules/carbon'
+      fullPath: '/modules/carbon'
+      preLoaderRoute: typeof ModulesCarbonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/modules/extraction': {
       id: '/modules/extraction'
       path: '/modules/extraction'
       fullPath: '/modules/extraction'
       preLoaderRoute: typeof ModulesExtractionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/green-loans': {
+      id: '/modules/green-loans'
+      path: '/modules/green-loans'
+      fullPath: '/modules/green-loans'
+      preLoaderRoute: typeof ModulesGreenLoansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/integrations': {
+      id: '/modules/integrations'
+      path: '/modules/integrations'
+      fullPath: '/modules/integrations'
+      preLoaderRoute: typeof ModulesIntegrationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/kpi-library': {
+      id: '/modules/kpi-library'
+      path: '/modules/kpi-library'
+      fullPath: '/modules/kpi-library'
+      preLoaderRoute: typeof ModulesKpiLibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/materiality': {
+      id: '/modules/materiality'
+      path: '/modules/materiality'
+      fullPath: '/modules/materiality'
+      preLoaderRoute: typeof ModulesMaterialityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/questionnaires': {
+      id: '/modules/questionnaires'
+      path: '/modules/questionnaires'
+      fullPath: '/modules/questionnaires'
+      preLoaderRoute: typeof ModulesQuestionnairesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/screening': {
+      id: '/modules/screening'
+      path: '/modules/screening'
+      fullPath: '/modules/screening'
+      preLoaderRoute: typeof ModulesScreeningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/setup': {
+      id: '/modules/setup'
+      path: '/modules/setup'
+      fullPath: '/modules/setup'
+      preLoaderRoute: typeof ModulesSetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/modules/tasks': {
@@ -274,6 +561,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModulesDataCollectionTaskIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/modules/segments/': {
+      id: '/modules/segments/'
+      path: '/modules/segments'
+      fullPath: '/modules/segments/'
+      preLoaderRoute: typeof ModulesSegmentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/segments/$segmentId': {
+      id: '/modules/segments/$segmentId'
+      path: '/modules/segments/$segmentId'
+      fullPath: '/modules/segments/$segmentId'
+      preLoaderRoute: typeof ModulesSegmentsSegmentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -282,14 +583,29 @@ const rootRouteChildren: RootRouteChildren = {
   EnvironmentalRoute: EnvironmentalRoute,
   GovernanceRoute: GovernanceRoute,
   NotificationsRoute: NotificationsRoute,
+  ProfileRoute: ProfileRoute,
+  ReportsRoute: ReportsRoute,
+  SdgRoute: SdgRoute,
   SocialRoute: SocialRoute,
+  TargetsRoute: TargetsRoute,
   ModulesApprovalsRoute: ModulesApprovalsRoute,
+  ModulesAuditTrailRoute: ModulesAuditTrailRoute,
   ModulesCalendarRoute: ModulesCalendarRoute,
+  ModulesCarbonRoute: ModulesCarbonRoute,
   ModulesExtractionRoute: ModulesExtractionRoute,
+  ModulesGreenLoansRoute: ModulesGreenLoansRoute,
+  ModulesIntegrationsRoute: ModulesIntegrationsRoute,
+  ModulesKpiLibraryRoute: ModulesKpiLibraryRoute,
+  ModulesMaterialityRoute: ModulesMaterialityRoute,
+  ModulesQuestionnairesRoute: ModulesQuestionnairesRoute,
+  ModulesScreeningRoute: ModulesScreeningRoute,
+  ModulesSetupRoute: ModulesSetupRoute,
   ModulesTasksRoute: ModulesTasksRoute,
   ModulesIndexRoute: ModulesIndexRoute,
   ModulesDataCollectionTaskIdRoute: ModulesDataCollectionTaskIdRoute,
+  ModulesSegmentsSegmentIdRoute: ModulesSegmentsSegmentIdRoute,
   ModulesDataCollectionIndexRoute: ModulesDataCollectionIndexRoute,
+  ModulesSegmentsIndexRoute: ModulesSegmentsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

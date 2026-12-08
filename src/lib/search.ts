@@ -1,12 +1,13 @@
-import { fallback, zodValidator } from "@tanstack/zod-adapter";
-import { z } from "zod";
-
-export const pillarSearch = zodValidator(
-  z.object({
-    view: fallback(z.string(), "quarter").default("quarter"),
-    region: fallback(z.string(), "all").default("all"),
-    dept: fallback(z.string(), "all").default("all"),
-  }),
-);
-export const viewSearch = (first: string) =>
-  zodValidator(z.object({ view: fallback(z.string(), first).default(first) }));
+// URL search state: every field is an optional string; pages apply their own default.
+export function optionalStrings<K extends string>(keys: readonly K[]) {
+  return (s: Record<string, unknown>): Partial<Record<K, string>> => {
+    const out: Partial<Record<K, string>> = {};
+    for (const k of keys) {
+      const v = s[k];
+      if (typeof v === "string") out[k] = v;
+    }
+    return out;
+  };
+}
+export const pillarSearch = optionalStrings(["view", "region", "dept"] as const);
+export const viewSearch = optionalStrings(["view"] as const);

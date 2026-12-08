@@ -1,9 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { CircleAlert, ScanLine, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { Chip, EmptyState, PageHeader, Panel, Tip } from "@/components/pp";
 import { Button } from "@/components/ui/button";
@@ -12,11 +10,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Slider } from "@/components/ui/slider";
 import { branchName, kpi } from "@/lib/fixtures";
 import { pageHead } from "@/lib/head";
+import { optionalStrings } from "@/lib/search";
 import { canSubmitExtraction, fieldStatus, validateValue } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/modules/extraction")({
-  validateSearch: zodValidator(z.object({ task: fallback(z.string(), "").default("") })),
+  validateSearch: optionalStrings(["task"] as const),
   head: () => pageHead("AI extraction review", "Upload a bill, check what the AI read from it and confirm anything it was unsure about."),
   component: Extraction,
 });

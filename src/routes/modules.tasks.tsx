@@ -21,7 +21,7 @@ import { viewSearch } from "@/lib/search";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/modules/tasks")({
-  validateSearch: viewSearch("my"),
+  validateSearch: viewSearch,
   head: () => pageHead("Tasks", "Data tasks and work tasks in one place: yours, your team's, a board, a filtered list and a timeline."),
   component: TasksPage,
 });
@@ -37,7 +37,7 @@ const VIEWS = [["my", "My tasks"], ["team", "Team tasks"], ["kanban", "Board"], 
 const PRIORITY_TONE: Record<Item["priority"], ChipTone> = { low: "neutral", medium: "info", high: "rust" };
 
 function TasksPage() {
-  const { view } = Route.useSearch();
+  const { view = "my" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { tasks, workTasks, me, role, segments, events, readOnly, patchTask, patchWorkTask, addWorkTask } = useApp();
   const [openId, setOpenId] = useState<string | null>(null);
