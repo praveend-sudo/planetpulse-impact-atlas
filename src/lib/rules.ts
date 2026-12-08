@@ -1,0 +1,91 @@
+// Business rules shared by every capture route (form, Excel, AI extraction, API).
+import type { TaskStatus } from "./fixtures";
+
+export type Check = { rule: "missing" | "range" | "variance" | "period" | "unit"; message: string };
+
+export function variancePct(value: number, prev: number): number {
+  if (prev === 0) return value === 0 ? 0 : 100;
+  return ((value - prev) / Math.abs(prev)) * 100;
+}
+
+export function validateValue(input: {
+  value: number | null;
+  min: number;
+  max: number;
+  prev: number | null;
+  thresholdPct: number;
+  unit: string;
+  expectedUnit: string;
+  period: string;
+  expectedPeriod: string;
+}): Check[] {
+  const out: Check[] = [];
+  if (input.value === null || Number.isNaN(input.value)) {
+    return [{ rule: "missing", message: "A value is needed before you can submit." }];
+  }
+  if (input.value < input.min || input.value > input.max) {
+    out.push({
+      rule: "range",
+      message: `The value is outside the allowed range (${input.min} to ${input.max} ${input.expectedUnit}).`,
+    });
+  }
+  if (input.prev !== null) {
+    const v = variancePct(input.value, input.prev);
+    if (Math.abs(v) > input.thresholdPct) {
+      out.push({
+        rule: "variance",
+        message: `The value is ${Math.abs(Math.round(v))}% ${v > 0 ? "above" : "below"} last period (limit is ${input.thresholdPct}%).`,
+      });
+    }
+  }
+  if (input.period !== input.expectedPeriod) {
+    out.push({ rule: "period", message: `This looks like ${input.period}, but the task is for ${input.expectedPeriod}.` });
+  }
+  if (input.unit !== input.expectedUnit) {
+    out.push({ rule: "unit", message: `The unit is ${input.unit}, but this KPI is reported in ${input.expectedUnit}.` });
+  }
+  return out;
+}
+
+/** tCO2e = activity quantity x emission factor (kgCO2e per unit) / 1000 */
+export const tco2e = (quantity: number, factorKgPerUnit: number) => (quantity * factorKgPerUnit) / 1000;
+
+/** AI fields at or above the bank's threshold are Clear; the rest need a person. */
+export const fieldStatus = (confidence: number, threshold: number): "clear" | "review" =>
+  confidence >= threshold ? "clear" : "review";
+
+export const canSubmitExtraction = (
+  fields: { confidence: number; confirmed: boolean }[],
+  threshold: number,
+) => fields.every((f) => fieldStatus(f.confidence, threshold) === "clear" || f.confirmed);
+
+/** Escalation ladder: +0 days data owner, +2 days team lead, +5 days ESG Head. -1 means not overdue. */
+export function escalationLevel(daysOverdue: number): -1 | 0 | 1 | 2 {
+  if (daysOverdue < 0) return -1;
+  if (daysOverdue >= 5) return 2;
+  if (daysOverdue >= 2) return 1;
+  return 0;
+}
+
+const DONE: TaskStatus[] = ["approved", "published"];
+export const isApproved = (s: TaskStatus) => DONE.includes(s);
+export const isOpen = (s: TaskStatus) => s === "received" || s === "in_progress" || s === "rejected";
+export const awaitsApproval = (s: TaskStatus) => s === "submitted" || s === "checked";
+
+export function reportCompleteness(statuses: TaskStatus[]): number {
+  if (statuses.length === 0) return 0;
+  return Math.round((statuses.filter(isApproved).length / statuses.length) * 100);
+}
+/** A report can only be marked Final when every value that feeds it is approved. */
+export const canFinalise = (statuses: TaskStatus[]) => statuses.length > 0 && statuses.every(isApproved);
+
+export type Tone = "red" | "amber" | "green";
+export const ratingTone = (pct: number): Tone => (pct < 40 ? "red" : pct < 60 ? "amber" : "green");
+export const ragOfProgress = (pct: number): Tone => (pct >= 80 ? "green" : pct >= 60 ? "amber" : "red");
+
+/** E&S risk category from the questionnaire: each "yes" adds risk. An exclusion-list hit is always A. */
+export function riskCategory(yesCount: number, exclusionHit: boolean): "A" | "B" | "C" {
+  if (exclusionHit || yesCount >= 5) return "A";
+  if (yesCount >= 2) return "B";
+  return "C";
+}

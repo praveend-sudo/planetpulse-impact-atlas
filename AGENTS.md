@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Sample data lives only in `src/lib/fixtures.ts`; pages never hard-code figures. Why: the database step swaps this one module for live queries.
+- Session changes (role, task status, tags, alerts, audit entries) go through `useApp()` in `src/lib/store.tsx`. Why: every screen must show the same state and every change must land in the audit trail.
+- Business rules (validation checks, tCO2e, AI confidence, escalation, report completeness) are pure functions in `src/lib/rules.ts` with tests in `src/test/rules.test.ts`. Why: all capture routes must share the same checks.
+- The demo "today" is `DEMO_TODAY` in fixtures, never `new Date()`. Why: sample deadlines stay coherent and server and browser render the same.
+- Colours come from tokens in `src/styles.css`; charts use `var(--token)`. Why: the design system is fixed by the client.
+- Shared page furniture (Panel, PageHeader, StatusChip, Gauge, Ring, charts) lives in `src/components/pp.tsx` and `src/components/charts.tsx`.
+- The user's build script is `docs/planetpulse-build-script.md`; later steps follow it in order.

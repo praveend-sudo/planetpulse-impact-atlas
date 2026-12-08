@@ -10,33 +10,182 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EnvironmentalRouteImport } from './routes/environmental'
+import { Route as GovernanceRouteImport } from './routes/governance'
+import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as SocialRouteImport } from './routes/social'
+import { Route as ModulesIndexRouteImport } from './routes/modules.index'
+import { Route as ModulesApprovalsRouteImport } from './routes/modules.approvals'
+import { Route as ModulesCalendarRouteImport } from './routes/modules.calendar'
+import { Route as ModulesExtractionRouteImport } from './routes/modules.extraction'
+import { Route as ModulesTasksRouteImport } from './routes/modules.tasks'
+import { Route as ModulesDataCollectionIndexRouteImport } from './routes/modules.data-collection.index'
+import { Route as ModulesDataCollectionTaskIdRouteImport } from './routes/modules.data-collection.$taskId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnvironmentalRoute = EnvironmentalRouteImport.update({
+  id: '/environmental',
+  path: '/environmental',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GovernanceRoute = GovernanceRouteImport.update({
+  id: '/governance',
+  path: '/governance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SocialRoute = SocialRouteImport.update({
+  id: '/social',
+  path: '/social',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesIndexRoute = ModulesIndexRouteImport.update({
+  id: '/modules/',
+  path: '/modules/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesApprovalsRoute = ModulesApprovalsRouteImport.update({
+  id: '/modules/approvals',
+  path: '/modules/approvals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesCalendarRoute = ModulesCalendarRouteImport.update({
+  id: '/modules/calendar',
+  path: '/modules/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesExtractionRoute = ModulesExtractionRouteImport.update({
+  id: '/modules/extraction',
+  path: '/modules/extraction',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesTasksRoute = ModulesTasksRouteImport.update({
+  id: '/modules/tasks',
+  path: '/modules/tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModulesDataCollectionIndexRoute =
+  ModulesDataCollectionIndexRouteImport.update({
+    id: '/modules/data-collection/',
+    path: '/modules/data-collection/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ModulesDataCollectionTaskIdRoute =
+  ModulesDataCollectionTaskIdRouteImport.update({
+    id: '/modules/data-collection/$taskId',
+    path: '/modules/data-collection/$taskId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/environmental': typeof EnvironmentalRoute
+  '/governance': typeof GovernanceRoute
+  '/notifications': typeof NotificationsRoute
+  '/social': typeof SocialRoute
+  '/modules/approvals': typeof ModulesApprovalsRoute
+  '/modules/calendar': typeof ModulesCalendarRoute
+  '/modules/extraction': typeof ModulesExtractionRoute
+  '/modules/tasks': typeof ModulesTasksRoute
+  '/modules/': typeof ModulesIndexRoute
+  '/modules/data-collection/$taskId': typeof ModulesDataCollectionTaskIdRoute
+  '/modules/data-collection/': typeof ModulesDataCollectionIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/environmental': typeof EnvironmentalRoute
+  '/governance': typeof GovernanceRoute
+  '/notifications': typeof NotificationsRoute
+  '/social': typeof SocialRoute
+  '/modules/approvals': typeof ModulesApprovalsRoute
+  '/modules/calendar': typeof ModulesCalendarRoute
+  '/modules/extraction': typeof ModulesExtractionRoute
+  '/modules/tasks': typeof ModulesTasksRoute
+  '/modules': typeof ModulesIndexRoute
+  '/modules/data-collection/$taskId': typeof ModulesDataCollectionTaskIdRoute
+  '/modules/data-collection': typeof ModulesDataCollectionIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/environmental': typeof EnvironmentalRoute
+  '/governance': typeof GovernanceRoute
+  '/notifications': typeof NotificationsRoute
+  '/social': typeof SocialRoute
+  '/modules/approvals': typeof ModulesApprovalsRoute
+  '/modules/calendar': typeof ModulesCalendarRoute
+  '/modules/extraction': typeof ModulesExtractionRoute
+  '/modules/tasks': typeof ModulesTasksRoute
+  '/modules/': typeof ModulesIndexRoute
+  '/modules/data-collection/$taskId': typeof ModulesDataCollectionTaskIdRoute
+  '/modules/data-collection/': typeof ModulesDataCollectionIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/environmental'
+    | '/governance'
+    | '/notifications'
+    | '/social'
+    | '/modules/approvals'
+    | '/modules/calendar'
+    | '/modules/extraction'
+    | '/modules/tasks'
+    | '/modules/'
+    | '/modules/data-collection/$taskId'
+    | '/modules/data-collection/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/environmental'
+    | '/governance'
+    | '/notifications'
+    | '/social'
+    | '/modules/approvals'
+    | '/modules/calendar'
+    | '/modules/extraction'
+    | '/modules/tasks'
+    | '/modules'
+    | '/modules/data-collection/$taskId'
+    | '/modules/data-collection'
+  id:
+    | '__root__'
+    | '/'
+    | '/environmental'
+    | '/governance'
+    | '/notifications'
+    | '/social'
+    | '/modules/approvals'
+    | '/modules/calendar'
+    | '/modules/extraction'
+    | '/modules/tasks'
+    | '/modules/'
+    | '/modules/data-collection/$taskId'
+    | '/modules/data-collection/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EnvironmentalRoute: typeof EnvironmentalRoute
+  GovernanceRoute: typeof GovernanceRoute
+  NotificationsRoute: typeof NotificationsRoute
+  SocialRoute: typeof SocialRoute
+  ModulesApprovalsRoute: typeof ModulesApprovalsRoute
+  ModulesCalendarRoute: typeof ModulesCalendarRoute
+  ModulesExtractionRoute: typeof ModulesExtractionRoute
+  ModulesTasksRoute: typeof ModulesTasksRoute
+  ModulesIndexRoute: typeof ModulesIndexRoute
+  ModulesDataCollectionTaskIdRoute: typeof ModulesDataCollectionTaskIdRoute
+  ModulesDataCollectionIndexRoute: typeof ModulesDataCollectionIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +197,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/environmental': {
+      id: '/environmental'
+      path: '/environmental'
+      fullPath: '/environmental'
+      preLoaderRoute: typeof EnvironmentalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/governance': {
+      id: '/governance'
+      path: '/governance'
+      fullPath: '/governance'
+      preLoaderRoute: typeof GovernanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/social': {
+      id: '/social'
+      path: '/social'
+      fullPath: '/social'
+      preLoaderRoute: typeof SocialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/': {
+      id: '/modules/'
+      path: '/modules'
+      fullPath: '/modules/'
+      preLoaderRoute: typeof ModulesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/approvals': {
+      id: '/modules/approvals'
+      path: '/modules/approvals'
+      fullPath: '/modules/approvals'
+      preLoaderRoute: typeof ModulesApprovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/calendar': {
+      id: '/modules/calendar'
+      path: '/modules/calendar'
+      fullPath: '/modules/calendar'
+      preLoaderRoute: typeof ModulesCalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/extraction': {
+      id: '/modules/extraction'
+      path: '/modules/extraction'
+      fullPath: '/modules/extraction'
+      preLoaderRoute: typeof ModulesExtractionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/tasks': {
+      id: '/modules/tasks'
+      path: '/modules/tasks'
+      fullPath: '/modules/tasks'
+      preLoaderRoute: typeof ModulesTasksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/data-collection/': {
+      id: '/modules/data-collection/'
+      path: '/modules/data-collection'
+      fullPath: '/modules/data-collection/'
+      preLoaderRoute: typeof ModulesDataCollectionIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modules/data-collection/$taskId': {
+      id: '/modules/data-collection/$taskId'
+      path: '/modules/data-collection/$taskId'
+      fullPath: '/modules/data-collection/$taskId'
+      preLoaderRoute: typeof ModulesDataCollectionTaskIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EnvironmentalRoute: EnvironmentalRoute,
+  GovernanceRoute: GovernanceRoute,
+  NotificationsRoute: NotificationsRoute,
+  SocialRoute: SocialRoute,
+  ModulesApprovalsRoute: ModulesApprovalsRoute,
+  ModulesCalendarRoute: ModulesCalendarRoute,
+  ModulesExtractionRoute: ModulesExtractionRoute,
+  ModulesTasksRoute: ModulesTasksRoute,
+  ModulesIndexRoute: ModulesIndexRoute,
+  ModulesDataCollectionTaskIdRoute: ModulesDataCollectionTaskIdRoute,
+  ModulesDataCollectionIndexRoute: ModulesDataCollectionIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
