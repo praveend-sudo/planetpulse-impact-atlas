@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DEPARTMENTS, PILLAR_NAME, USERS, initials, user, type Pillar } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { PILLAR_NAME, initials, type Pillar } from "@/lib/reference";
 import { pageHead } from "@/lib/head";
 import { ragOfProgress } from "@/lib/rules";
 import { useApp } from "@/lib/store";
@@ -20,10 +21,11 @@ export const Route = createFileRoute("/modules/segments/")({
 });
 
 function Segments() {
+  const { DEPARTMENTS, USERS, user, ROLE_USER } = useData();
   const { segments, role, patchSegment, addSegment, signoffs } = useApp();
   const canEdit = role === "esg_head";
   const [adding, setAdding] = useState(false);
-  const [d, setD] = useState({ name: "", pillar: "E" as Pillar, dept: "Sustainability", owner: "nadeesha" });
+  const [d, setD] = useState({ name: "", pillar: "E" as Pillar, dept: "Sustainability", owner: ROLE_USER.esg_head });
   const depts = DEPARTMENTS.filter((x) => segments.some((s) => s.dept === x || user(s.deputy).dept === x));
   return (
     <>
@@ -123,7 +125,7 @@ function Segments() {
             <Button
               disabled={d.name.trim().length < 3}
               onClick={() => {
-                addSegment({ id: `seg-${segments.length + 1}`, name: d.name.trim(), pillar: d.pillar, dept: d.dept, owner: d.owner, deputy: "nadeesha", kpis: [], pct: 0, late: 0, description: "New segment. Map KPIs to it to start collecting data." });
+                addSegment({ id: `seg-${segments.length + 1}`, name: d.name.trim(), pillar: d.pillar, dept: d.dept, owner: d.owner, deputy: ROLE_USER.esg_head, kpis: [], pct: 0, late: 0, description: "New segment. Map KPIs to it to start collecting data." });
                 setAdding(false);
                 setD({ ...d, name: "" });
                 toast.success("Segment added");

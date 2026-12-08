@@ -5,11 +5,9 @@ import { GradientTrend, SeriesChart } from "@/components/charts";
 import { EventLegend, MonthGrid } from "@/components/month-grid";
 import { Bar, Chip, EmptyState, Gauge, OverdueChip, PageHeader, Panel, Rag, Ring, Stat, StatusChip, Tip, Who } from "@/components/pp";
 import { Button } from "@/components/ui/button";
-import {
-  BRANCHES, CBSL_DEADLINE, EVENT_META, PILLAR_BARS, PILLAR_NAME, PROGRESS, QUARTERS, ROLE_LABEL, SERIES, branchName, kpi,
-  user, type Pillar,
-} from "@/lib/fixtures";
-import { countdown, daysUntil, fmtDate } from "@/lib/format";
+import { useData } from "@/lib/data";
+import { EVENT_META, PILLAR_NAME, ROLE_LABEL, type Pillar } from "@/lib/reference";
+import { fmtDate } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { awaitsApproval, escalationLevel, isOpen, ragOfProgress } from "@/lib/rules";
 import { useApp } from "@/lib/store";
@@ -19,10 +17,13 @@ export const Route = createFileRoute("/")({
   component: Overview,
 });
 
-const last = (key: string) => SERIES[key]?.at(-1) ?? 0;
-const prev = (key: string) => SERIES[key]?.at(-2) ?? 0;
+function useSeries() {
+  const { SERIES } = useData();
+  return { last: (key: string) => SERIES[key]?.at(-1) ?? 0, prev: (key: string) => SERIES[key]?.at(-2) ?? 0 };
+}
 
 function MyTasks() {
+  const { branchName, kpi } = useData();
   const { tasks, me } = useApp();
   const mine = tasks.filter((t) => t.owner === me.id && isOpen(t.status)).sort((a, b) => a.due.localeCompare(b.due));
   return (
@@ -52,6 +53,8 @@ function MyTasks() {
 }
 
 function PillarCard({ pillar }: { pillar: Pillar }) {
+  const { last, prev } = useSeries();
+  const { PILLAR_BARS, QUARTERS } = useData();
   const value = last(pillar);
   const delta = value - prev(pillar);
   const to = pillar === "E" ? "/environmental" : pillar === "S" ? "/social" : "/governance";
@@ -78,6 +81,8 @@ function PillarCard({ pillar }: { pillar: Pillar }) {
 }
 
 function CommandCentre() {
+  const { last, prev } = useSeries();
+  const { PROGRESS, branchName, kpi, user, countdown, daysUntil, DEMO_TODAY } = useData();
   const { events, tasks, segments } = useApp();
   const upcoming = events.filter((e) => daysUntil(e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
   const escalated = tasks.filter((t) => isOpen(t.status) && escalationLevel(-daysUntil(t.due)) === 2);
@@ -89,7 +94,7 @@ function CommandCentre() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <p className="mb-1 text-sm font-bold">January 2027</p>
-              <MonthGrid month="2027-01-01" events={events} compact />
+              <MonthGrid month={`${DEMO_TODAY.slice(0, 7)}-01`} events={events} compact />
               <div className="mt-2"><EventLegend /></div>
             </div>
             <div>
@@ -201,6 +206,9 @@ function CommandCentre() {
 }
 
 function Overview() {
+  const { DEMO_TODAY } = useData();
+  const { last, prev } = useSeries();
+  const { BRANCHES, CBSL_DEADLINE, QUARTERS, SERIES, daysUntil } = useData();
   const { role, tasks, alerts, me } = useApp();
   const overall = last("overall");
   const trend = QUARTERS.map((q, i) => ({ q, value: SERIES["overall"]?.[i] ?? 0 }));
@@ -210,7 +218,7 @@ function Overview() {
   const showCentre = role === "esg_head" || role === "segment_owner" || role === "board_viewer";
   return (
     <>
-      <PageHeader title="Overview" subtitle={`Welcome, ${me.name}. You are viewing as ${ROLE_LABEL[role]}. Today is ${fmtDate("2027-01-18")}.`} />
+      <PageHeader title="Overview" subtitle={`Welcome, ${me.name}. You are viewing as ${ROLE_LABEL[role]}. Today is ${fmtDate(DEMO_TODAY)}.`} />
       {role === "data_owner" ? <MyTasks /> : null}
 
       <div className="grid gap-5 xl:grid-cols-2">

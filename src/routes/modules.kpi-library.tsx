@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Chip, EmptyState, PageHeader, Panel } from "@/components/pp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { KPIS, PILLAR_NAME, segmentOfKpi, type Pillar } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { PILLAR_NAME, type Pillar } from "@/lib/reference";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/modules/kpi-library")({
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/modules/kpi-library")({
 });
 
 function KpiLibrary() {
+  const { KPIS, segmentOfKpi } = useData();
   const [q, setQ] = useState("");
   const [pillar, setPillar] = useState<Pillar | "all">("all");
   const rows = KPIS.filter((k) => (pillar === "all" || k.pillar === pillar) && `${k.code} ${k.name} ${k.refs.join(" ")}`.toLowerCase().includes(q.toLowerCase()));
@@ -31,7 +33,7 @@ function KpiLibrary() {
                 {rows.map((k) => (
                   <tr key={k.code} className="border-b border-border align-top last:border-0">
                     <td className="px-4 py-2 font-bold">{k.code}</td>
-                    <td className="px-2 py-2"><span className="font-medium">{k.name}</span><span className="block text-xs text-muted-foreground">{segmentOfKpi(k.code).name}</span></td>
+                    <td className="px-2 py-2"><span className="font-medium">{k.name}</span><span className="block text-xs text-muted-foreground">{segmentOfKpi(k.code)?.name ?? "Not mapped to a segment"}</span></td>
                     <td className="px-2 py-2">{PILLAR_NAME[k.pillar]}</td>
                     <td className="px-2 py-2 whitespace-nowrap">{k.unit}</td>
                     <td className="px-2 py-2 capitalize">{k.frequency}</td>

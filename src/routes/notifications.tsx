@@ -3,8 +3,9 @@ import { useState } from "react";
 
 import { Chip, EmptyState, EscalationLadder, OverdueChip, PageHeader, Panel, StatusChip, type ChipTone } from "@/components/pp";
 import { Button } from "@/components/ui/button";
-import { ALERT_LABEL, branchName, kpi, user, type AlertType, type TaskStatus } from "@/lib/fixtures";
-import { daysUntil, fmtDate } from "@/lib/format";
+import { useData } from "@/lib/data";
+import { ALERT_LABEL, type AlertType, type TaskStatus } from "@/lib/reference";
+import { fmtDate } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { escalationLevel, isOpen } from "@/lib/rules";
 import { useApp } from "@/lib/store";
@@ -21,6 +22,7 @@ const TONE: Record<AlertType, ChipTone> = {
 const CHIPS: TaskStatus[] = ["received", "in_progress", "submitted", "checked", "approved", "published"];
 
 function NotificationsPage() {
+  const { branchName, kpi, user, daysUntil } = useData();
   const { alerts, readAlert, readAllAlerts, tasks } = useApp();
   const [type, setType] = useState<AlertType | "all">("all");
   const shown = alerts.filter((a) => type === "all" || a.type === type);

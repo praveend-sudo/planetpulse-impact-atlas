@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796730139619,
+      "tag": "0000_planetpulse_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796730569928,
+      "tag": "0001_audit_triggers_and_task_refs",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796730734205,
+      "tag": "0002_app_snapshot_and_kpi_unmapping",
+      "breakpoints": true
+    }
+  ]
+}

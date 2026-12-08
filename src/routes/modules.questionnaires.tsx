@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { Chip, PageHeader, Panel, Stat } from "@/components/pp";
 import { Button } from "@/components/ui/button";
-import { BORROWER_Q } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { useApp } from "@/lib/store";
@@ -15,6 +15,7 @@ export const Route = createFileRoute("/modules/questionnaires")({
 });
 
 function Questionnaires() {
+  const { BORROWER_Q, DEMO_TODAY } = useData();
   const { loans, role } = useApp();
   const canAct = role === "credit_officer" || role === "esg_head";
   const [rows, setRows] = useState(BORROWER_Q);
@@ -52,7 +53,7 @@ function Questionnaires() {
             {unsent.map((l) => (
               <li key={l.ref} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2 text-sm">
                 <span className="min-w-0 truncate"><span className="font-semibold">{l.ref}</span> {l.borrower}</span>
-                <Button size="sm" disabled={!canAct} onClick={() => { setRows((p) => [...p, { loan: l.ref, sent: "2027-01-18", responded: null, status: "Sent", summary: "No response yet." }]); toast.success(`Questionnaire sent to ${l.borrower}`, { description: "The shareable borrower form is added in step 7." }); }}>Send questionnaire</Button>
+                <Button size="sm" disabled={!canAct} onClick={() => { setRows((p) => [...p, { loan: l.ref, sent: DEMO_TODAY, responded: null, status: "Sent", summary: "No response yet." }]); toast.success(`Questionnaire sent to ${l.borrower}`, { description: "The shareable borrower form is added in step 7." }); }}>Send questionnaire</Button>
               </li>
             ))}
           </ul>

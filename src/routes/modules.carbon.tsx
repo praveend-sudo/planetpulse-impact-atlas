@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { SeriesChart } from "@/components/charts";
 import { Chip, PageHeader, Panel, Stat, Tip } from "@/components/pp";
-import { ACTIVITY, BRANCHES, FACTORS, QUARTERS, REGIONS, SERIES } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
 import { num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { tco2e } from "@/lib/rules";
@@ -12,12 +12,6 @@ export const Route = createFileRoute("/modules/carbon")({
   component: Carbon,
 });
 
-const factorOf = (key: string | null) => FACTORS.find((f) => f.key === key);
-const rows = ACTIVITY.map((a) => {
-  const f = factorOf(a.factor);
-  return { ...a, f, t: f ? tco2e(a.quantity, f.factor) : null };
-});
-const scopeTotal = (s: 1 | 2 | 3) => rows.filter((r) => r.scope === s).reduce((sum, r) => sum + (r.t ?? 0), 0);
 const SCOPE_TIP: Record<number, string> = {
   1: "Emissions from fuel the bank burns itself: generators, vehicles and refrigerants",
   2: "Emissions from electricity the bank buys",
@@ -25,6 +19,13 @@ const SCOPE_TIP: Record<number, string> = {
 };
 
 function Carbon() {
+  const { BRANCHES, FACTORS, QUARTERS, REGIONS, SERIES, ACTIVITY } = useData();
+  const factorOf = (key: string | null) => FACTORS.find((f) => f.key === key);
+  const rows = ACTIVITY.map((a) => {
+    const f = factorOf(a.factor);
+    return { ...a, f, t: f ? tco2e(a.quantity, f.factor) : null };
+  });
+  const scopeTotal = (s: 1 | 2 | 3) => rows.filter((r) => r.scope === s).reduce((sum, r) => sum + (r.t ?? 0), 0);
   const total = scopeTotal(1) + scopeTotal(2) + scopeTotal(3);
   const own = scopeTotal(1) + scopeTotal(2);
   return (

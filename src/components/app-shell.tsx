@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { ALERT_LABEL, BANK, KPIS, REPORTS, ROLE_LABEL, branchName, initials, kpi, type Role } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { ALERT_LABEL, ROLE_LABEL, initials, type Role } from "@/lib/reference";
 import { fmtDate } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -67,6 +68,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function GlobalSearch() {
+  const { KPIS, REPORTS, branchName, kpi } = useData();
   const { tasks } = useApp();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -217,6 +219,7 @@ function RoleSwitcher() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { BANK } = useData();
   const [menu, setMenu] = useState(false);
   return (
     <div className="min-h-screen bg-background">

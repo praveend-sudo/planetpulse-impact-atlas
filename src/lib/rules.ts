@@ -1,5 +1,5 @@
 // Business rules shared by every capture route (form, Excel, AI extraction, API).
-import type { TaskStatus } from "./fixtures";
+import type { TaskStatus } from "./reference";
 
 export type Check = { rule: "missing" | "range" | "variance" | "period" | "unit"; message: string };
 

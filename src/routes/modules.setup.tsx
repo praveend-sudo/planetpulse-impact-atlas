@@ -9,7 +9,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { BANK, FRAMEWORKS, READINESS, TOPICS } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { READINESS } from "@/lib/reference";
 import { pageHead } from "@/lib/head";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ const STEPS = ["Organisation profile", "Readiness check", "Choose frameworks", "
 const ANSWERS = ["Yes", "Partly", "No"] as const;
 
 function Setup() {
+  const { BANK, FRAMEWORKS, TOPICS } = useData();
   const { segments, material, toggleMaterial, role } = useApp();
   const canEdit = role === "esg_head";
   const [step, setStep] = useState(0);

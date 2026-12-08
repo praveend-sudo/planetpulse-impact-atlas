@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { Chip, PageHeader, Panel, Tip } from "@/components/pp";
 import { Switch } from "@/components/ui/switch";
-import { SURVEY_GROUPS, TOPICS } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
 import { num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { useApp } from "@/lib/store";
@@ -13,6 +13,7 @@ export const Route = createFileRoute("/modules/materiality")({
 });
 
 function Materiality() {
+  const { SURVEY_GROUPS, TOPICS } = useData();
   const { material, toggleMaterial, role } = useApp();
   const canEdit = role === "esg_head";
   const x = (v: number) => ((v - 2) / 3) * 100;

@@ -9,15 +9,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DATA_TASKS, SOURCE_LABEL, branchName, kpi, type DataTask } from "@/lib/fixtures";
+import { snapshotQuery, useData } from "@/lib/data";
+import { SOURCE_LABEL, type DataTask } from "@/lib/reference";
 import { download, fmtDate, num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { isOpen, validateValue, variancePct } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/modules/data-collection/$taskId")({
-  loader: ({ params }) => {
-    if (!DATA_TASKS.some((t) => t.id === params.taskId)) throw notFound();
+  loader: async ({ params, context }) => {
+    const data = await context.queryClient.ensureQueryData(snapshotQuery);
+    if (!data.DATA_TASKS.some((t) => t.id === params.taskId)) throw notFound();
     return null;
   },
   head: ({ params }) => pageHead(`Task ${params.taskId}`, "Enter one ESG figure with guidance on why it is needed and where to find it."),
@@ -32,6 +34,7 @@ const ALT_UNIT: Record<string, string> = { kWh: "MWh", litres: "gallons", m3: "l
 const OTHER_PERIOD: Record<string, string> = { "Dec 2026": "Nov 2026", "Q4 2026": "Q3 2026", "FY 2026": "FY 2025" };
 
 function ManualEntry({ t }: { t: DataTask }) {
+  const { branchName, kpi } = useData();
   const { patchTask, addAlert, me } = useApp();
   const def = kpi(t.kpi);
   const [raw, setRaw] = useState(t.value === null ? "" : String(t.value));
@@ -41,7 +44,7 @@ function ManualEntry({ t }: { t: DataTask }) {
   const value = raw.trim() === "" ? null : Number(raw.replace(/,/g, ""));
   const max = t.branch ? def.max : Math.max(def.max, def.latest * 3);
   const checks = validateValue({
-    value, min: def.min, max, prev: t.prev, thresholdPct: def.threshold, unit, expectedUnit: def.unit, period, expectedPeriod: t.period,
+    value, min: def.min, max, prev: t.hasPrev ? t.prev : null, thresholdPct: def.threshold, unit, expectedUnit: def.unit, period, expectedPeriod: t.period,
   });
   const blocking = checks.filter((c) => c.rule === "missing" || c.rule === "unit" || c.rule === "period");
   const warnings = checks.filter((c) => c.rule === "range" || c.rule === "variance");
@@ -114,6 +117,7 @@ function ManualEntry({ t }: { t: DataTask }) {
 }
 
 function ExcelUpload({ t }: { t: DataTask }) {
+  const { branchName, kpi } = useData();
   const { tasks } = useApp();
   const [file, setFile] = useState<string | null>(null);
   const mine = tasks.filter((x) => x.owner === t.owner && isOpen(x.status));
@@ -165,6 +169,7 @@ function ExcelUpload({ t }: { t: DataTask }) {
 }
 
 function TaskDetail() {
+  const { branchName, kpi } = useData();
   const { taskId } = Route.useParams();
   const { tasks, readOnly } = useApp();
   const t = tasks.find((x) => x.id === taskId);

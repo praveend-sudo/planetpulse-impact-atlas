@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { Bar, Chip, PageHeader, Panel, type ChipTone } from "@/components/pp";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { REPORTS, kpi, type ReportId, type ReportStatus } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { type ReportId, type ReportStatus } from "@/lib/reference";
 import { pageHead } from "@/lib/head";
 import { canFinalise, isApproved, reportCompleteness } from "@/lib/rules";
 import { useApp } from "@/lib/store";
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/reports")({
 const TONE: Record<ReportStatus, ChipTone> = { Draft: "neutral", "In review": "warn", Final: "good" };
 
 function Reports() {
+  const { REPORTS, kpi } = useData();
   const { tasks, reportStatus, setReportStatus, role, log } = useApp();
   const [period, setPeriod] = useState<Partial<Record<ReportId, string>>>({});
   return (

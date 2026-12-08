@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Chip, PageHeader, Panel } from "@/components/pp";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { BANK, ROLE_LABEL, initials } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { ROLE_LABEL, initials } from "@/lib/reference";
 import { pageHead } from "@/lib/head";
 import { useApp } from "@/lib/store";
 
@@ -20,6 +21,7 @@ const PREFS = [
 ] as const;
 
 function Profile() {
+  const { BANK } = useData();
   const { me, role } = useApp();
   const [prefs, setPrefs] = useState({ app: true, email: true, digest: false });
   return (

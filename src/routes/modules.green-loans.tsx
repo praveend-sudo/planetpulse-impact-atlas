@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TAG_LABEL, TAXONOMY, type Loan, type TagStatus } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { TAG_LABEL, type Loan, type TagStatus } from "@/lib/reference";
 import { lkrMn, num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { useApp } from "@/lib/store";
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/modules/green-loans")({
 const TONE: Record<TagStatus, ChipTone> = { eligible: "good", not_eligible: "neutral", needs_evidence: "warn" };
 
 function GreenLoans() {
+  const { TAXONOMY } = useData();
   const { loans, patchLoan, role, me } = useApp();
   const canTag = role === "credit_officer" || role === "esg_head";
   const [loan, setLoan] = useState<Loan | null>(null);

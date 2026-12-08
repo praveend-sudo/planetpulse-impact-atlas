@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { EXCLUSION_LIST, SCREENING_QUESTIONS } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { SCREENING_QUESTIONS } from "@/lib/reference";
 import { lkrMn } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { riskCategory } from "@/lib/rules";
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/modules/screening")({
 const CAT = { A: { label: "A, high risk", tone: "bad", text: "Needs a full environmental and social due diligence before approval." }, B: { label: "B, medium risk", tone: "warn", text: "Needs mitigation conditions in the facility letter." }, C: { label: "C, low risk", tone: "good", text: "Standard monitoring is enough." } } as const;
 
 function Screening() {
+  const { EXCLUSION_LIST } = useData();
   const { loans, role, log } = useApp();
   const canAct = role === "credit_officer" || role === "esg_head";
   const [ref, setRef] = useState("L-24008");

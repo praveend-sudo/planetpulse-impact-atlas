@@ -11,8 +11,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CAL_TEMPLATES, EVENT_META, REPORTS, type CalEvent, type EventType } from "@/lib/fixtures";
-import { countdown, download, fmtDate } from "@/lib/format";
+import { useData } from "@/lib/data";
+import { EVENT_META, type CalEvent, type EventType } from "@/lib/reference";
+import { download, fmtDate } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { isApproved } from "@/lib/rules";
 import { viewSearch } from "@/lib/search";
@@ -31,10 +32,11 @@ const APPLY_TO = [
 ];
 
 function CalendarPage() {
+  const { CAL_TEMPLATES, REPORTS, countdown, DEMO_TODAY } = useData();
   const { view = "month" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { events, moveEvent, addEvents, role, tasks, log } = useApp();
-  const [month, setMonth] = useState("2027-01-01");
+  const [month, setMonth] = useState(`${DEMO_TODAY.slice(0, 7)}-01`);
   const [selected, setSelected] = useState<CalEvent | null>(null);
   const [pending, setPending] = useState<{ id: string; date: string } | null>(null);
   const [adding, setAdding] = useState(false);

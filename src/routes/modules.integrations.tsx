@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Chip, EmptyState, PageHeader, Panel, type ChipTone } from "@/components/pp";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { CONNECTORS, kpi } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
 import { num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 
@@ -16,6 +16,7 @@ export const Route = createFileRoute("/modules/integrations")({
 const TONE: Record<string, ChipTone> = { Connected: "good", Error: "bad", "Not configured": "neutral" };
 
 function Integrations() {
+  const { CONNECTORS, kpi } = useData();
   const [open, setOpen] = useState<{ id: string; tab: "log" | "map" } | null>(null);
   const c = CONNECTORS.find((x) => x.id === open?.id);
   return (

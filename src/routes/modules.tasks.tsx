@@ -13,8 +13,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { EVENT_META, USERS, WORK_STATUS_LABEL, branchName, kpi, user, type WorkStatus, type WorkTask } from "@/lib/fixtures";
-import { daysUntil, fmtDate, fmtDay } from "@/lib/format";
+import { useData } from "@/lib/data";
+import { EVENT_META, WORK_STATUS_LABEL, type WorkStatus, type WorkTask } from "@/lib/reference";
+import { fmtDate, fmtDay } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { isOpen } from "@/lib/rules";
 import { viewSearch } from "@/lib/search";
@@ -37,6 +38,7 @@ const VIEWS = [["my", "My tasks"], ["team", "Team tasks"], ["kanban", "Board"], 
 const PRIORITY_TONE: Record<Item["priority"], ChipTone> = { low: "neutral", medium: "info", high: "rust" };
 
 function TasksPage() {
+  const { USERS, branchName, kpi, user, daysUntil, DEMO_TODAY, ROLE_USER } = useData();
   const { view = "my" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { tasks, workTasks, me, role, segments, events, readOnly, patchTask, patchWorkTask, addWorkTask } = useApp();
@@ -139,7 +141,7 @@ function TasksPage() {
     </Select>
   );
 
-  const start = parseISO("2027-01-01");
+  const start = parseISO(`${DEMO_TODAY.slice(0, 7)}-01`);
   const pos = (iso: string) => Math.max(0, Math.min(100, (differenceInCalendarDays(parseISO(iso), start) / 30) * 100));
 
   return (
@@ -216,7 +218,7 @@ function TasksPage() {
           <div className="overflow-x-auto">
             <div className="min-w-[760px]">
               <div className="relative ml-56 h-12 border-b border-border">
-                {events.filter((e) => e.date.startsWith("2027-01")).map((e) => (
+                {events.filter((e) => e.date.startsWith(DEMO_TODAY.slice(0, 7))).map((e) => (
                   <div key={e.id} className="absolute bottom-0 flex -translate-x-1/2 flex-col items-center" style={{ left: `${pos(e.date)}%` }} title={`${e.title}, ${fmtDate(e.date)}`}>
                     <span className="text-[10px] font-semibold">{fmtDay(e.date)}</span>
                     <span className="size-2.5 rounded-full" style={{ background: EVENT_META[e.type].color }} />
@@ -234,7 +236,7 @@ function TasksPage() {
                   <div key={r.id} className="flex items-center border-b border-border py-1.5">
                     <div className="w-56 shrink-0 truncate pr-3 text-xs font-medium" title={r.label}>{r.label}</div>
                     <div className="relative h-5 flex-1">
-                      <div className="absolute inset-y-0 w-px bg-ink" style={{ left: `${pos("2027-01-18")}%` }} title="Today" />
+                      <div className="absolute inset-y-0 w-px bg-ink" style={{ left: `${pos(DEMO_TODAY)}%` }} title="Today" />
                       <div className={`absolute inset-y-0.5 rounded-full ${r.done ? "bg-rate-green" : daysUntil(r.from) < 0 ? "bg-rust" : r.work ? "bg-info" : "bg-primary"}`} style={{ left: `${Math.max(0, end - width)}%`, width: `${Math.min(width, end)}%` }} />
                     </div>
                   </div>
@@ -285,8 +287,8 @@ function TasksPage() {
               disabled={draft.title.trim().length < 3 || !draft.due}
               onClick={() => {
                 addWorkTask({
-                  id: `W-${String(workTasks.length + 1).padStart(3, "0")}`, title: draft.title.trim(), description: "", segment: draft.segment === "none" ? null : draft.segment,
-                  owner: draft.owner, reviewer: "nadeesha", due: draft.due, priority: draft.priority, status: "todo", checklist: [], comments: [], attachments: [], delegatedTo: null,
+                  id: `W-${String(workTasks.length + 1).padStart(3, "0")}`, uid: "", title: draft.title.trim(), description: "", segment: draft.segment === "none" ? null : draft.segment,
+                  owner: draft.owner, reviewer: ROLE_USER.esg_head, due: draft.due, priority: draft.priority, status: "todo", checklist: [], comments: [], attachments: [], delegatedTo: null,
                 });
                 setCreating(false);
                 setDraft({ ...draft, title: "" });
@@ -303,6 +305,7 @@ function TasksPage() {
 }
 
 function WorkDetail({ w, comment, setComment, segName }: { w: WorkTask; comment: string; setComment: (s: string) => void; segName: string }) {
+  const { USERS, user, DEMO_TODAY } = useData();
   const { patchWorkTask, me, readOnly } = useApp();
   return (
     <>
@@ -366,7 +369,7 @@ function WorkDetail({ w, comment, setComment, segName }: { w: WorkTask; comment:
           <Textarea className="mt-3" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment. Use @Name to mention a colleague." aria-label="New comment" disabled={readOnly} />
           <Button
             className="mt-2" disabled={readOnly || comment.trim().length === 0}
-            onClick={() => { patchWorkTask(w.id, { comments: [...w.comments, { author: me.id, body: comment.trim(), at: "2027-01-18" }] }); setComment(""); }}
+            onClick={() => { patchWorkTask(w.id, { comments: [...w.comments, { author: me.id, body: comment.trim(), at: DEMO_TODAY }] }); setComment(""); }}
           >
             Add comment
           </Button>

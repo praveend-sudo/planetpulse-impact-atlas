@@ -30,10 +30,15 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Sample data lives only in `src/lib/fixtures.ts`; pages never hard-code figures. Why: the database step swaps this one module for live queries.
-- Session changes (role, task status, tags, alerts, audit entries) go through `useApp()` in `src/lib/store.tsx`. Why: every screen must show the same state and every change must land in the audit trail.
+- Screens read data only through `useData()` (`src/lib/data.tsx`); pages never hard-code figures. Why: one database call (`app_snapshot()`, mapped in `src/lib/snapshot.ts`) feeds every screen the same numbers.
+- Fixed labels, types and reference text live in `src/lib/reference.ts`; anything with a figure in it comes from the database.
+- Changes go through `useApp()` in `src/lib/store.tsx`, which saves with `src/lib/persist.ts` and then reloads the snapshot. Why: every screen shows the same state and nothing is saved from page code.
+- Audit entries for data_tasks, data_values, loan_tags and reports are written by database triggers; only other actions call `writeAudit`. Why: avoids duplicate entries and the log is append-only.
+- Roles live in `public.user_roles`, never on `profiles`. Why: roles on the profile allow privilege escalation.
+- Policies named "Step 2 demo: ..." give open access before sign-in exists and must be replaced when sign-in is added. Why: they let anyone with the link read and change demo data.
 - Business rules (validation checks, tCO2e, AI confidence, escalation, report completeness) are pure functions in `src/lib/rules.ts` with tests in `src/test/rules.test.ts`. Why: all capture routes must share the same checks.
-- The demo "today" is `DEMO_TODAY` in fixtures, never `new Date()`. Why: sample deadlines stay coherent and server and browser render the same.
+- "Today" is `DEMO_TODAY` from `useData()` (organisations.demo_today, else the real date in the organisation's time zone), never `new Date()`; database views and the audit trigger use the same date. Why: sample deadlines stay coherent and server and browser render the same.
+- Soft delete only: tables carry a `status` column and the app has no delete rights, except unmapping a KPI from a segment.
 - Colours come from tokens in `src/styles.css`; charts use `var(--token)`. Why: the design system is fixed by the client.
 - Shared page furniture (Panel, PageHeader, StatusChip, Gauge, Ring, charts) lives in `src/components/pp.tsx` and `src/components/charts.tsx`.
 - The user's build script is `docs/planetpulse-build-script.md`; later steps follow it in order.

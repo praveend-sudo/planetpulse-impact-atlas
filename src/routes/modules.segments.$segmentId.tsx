@@ -5,8 +5,9 @@ import { toast } from "sonner";
 import { Bar, Chip, EmptyState, OverdueChip, PageHeader, Panel, Ring, StatusChip, Who } from "@/components/pp";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { KPIS, PILLAR_NAME, TARGETS, branchName, kpi, user } from "@/lib/fixtures";
-import { daysUntil, fmtDate } from "@/lib/format";
+import { useData } from "@/lib/data";
+import { PILLAR_NAME } from "@/lib/reference";
+import { fmtDate } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { isApproved, isOpen, ragOfProgress } from "@/lib/rules";
 import { useApp } from "@/lib/store";
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/modules/segments/$segmentId")({
 });
 
 function SegmentPage() {
+  const { KPIS, TARGETS, branchName, kpi, user, daysUntil } = useData();
   const { segmentId } = Route.useParams();
   const { segments, tasks, workTasks, role, me, signoffs, signOff, patchSegment } = useApp();
   const s = segments.find((x) => x.id === segmentId);

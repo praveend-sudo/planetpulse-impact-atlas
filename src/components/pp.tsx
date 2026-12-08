@@ -2,8 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { Inbox } from "lucide-react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ESCALATION, initials, user, type TaskStatus } from "@/lib/fixtures";
-import { daysUntil } from "@/lib/format";
+import { useData } from "@/lib/data";
+import { initials, type TaskStatus } from "@/lib/reference";
 import { escalationLevel, isOpen, ratingTone, type Tone } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 
@@ -69,6 +69,7 @@ export function StatusChip({ status }: { status: TaskStatus }) {
   return <Chip tone={STATUS[status].tone}>{STATUS[status].label}</Chip>;
 }
 export function OverdueChip({ due, status }: { due: string; status: TaskStatus }) {
+  const { daysUntil } = useData();
   const late = -daysUntil(due);
   if (!isOpen(status) || late < 0) return null;
   return <Chip tone="rust">{late === 0 ? "Due today" : `${late} day${late === 1 ? "" : "s"} overdue`}</Chip>;
@@ -95,6 +96,7 @@ export function Tip({ tip, children }: { tip: string; children: ReactNode }) {
 }
 
 export function Who({ id, sub }: { id: string; sub?: string }) {
+  const { user } = useData();
   const p = user(id);
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
@@ -202,6 +204,7 @@ export function Gauge({ value }: { value: number }) {
 }
 
 export function EscalationLadder({ due, status }: { due: string; status: TaskStatus }) {
+  const { ESCALATION, daysUntil } = useData();
   const level = isOpen(status) ? escalationLevel(-daysUntil(due)) : -1;
   return (
     <ol className="grid gap-2 sm:grid-cols-3">

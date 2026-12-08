@@ -3,8 +3,9 @@ import { useState } from "react";
 
 import { Chip, OverdueChip, PageHeader, Panel, StatusChip } from "@/components/pp";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PERIODS, SOURCE_LABEL, branchName, kpi, user, type DataTask, type TaskStatus } from "@/lib/fixtures";
-import { countdown, fmtDate } from "@/lib/format";
+import { useData } from "@/lib/data";
+import { SOURCE_LABEL, type DataTask, type TaskStatus } from "@/lib/reference";
+import { fmtDate } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { useApp } from "@/lib/store";
 
@@ -22,6 +23,7 @@ const COLUMNS: { title: string; hint: string; statuses: TaskStatus[] }[] = [
 ];
 
 function TaskCard({ t }: { t: DataTask }) {
+  const { branchName, kpi, user } = useData();
   return (
     <Link
       to="/modules/data-collection/$taskId"
@@ -47,6 +49,7 @@ function TaskCard({ t }: { t: DataTask }) {
 }
 
 function DataCollection() {
+  const { PERIODS, countdown } = useData();
   const { tasks, segments } = useApp();
   const [seg, setSeg] = useState("all");
   const shown = tasks.filter((t) => seg === "all" || t.segment === seg);

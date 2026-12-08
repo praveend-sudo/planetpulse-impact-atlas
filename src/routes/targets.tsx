@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Bar, Chip, PageHeader, Panel, Stat } from "@/components/pp";
-import { PROGRESS, SDG_NAMES, TARGETS, kpi } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { SDG_NAMES } from "@/lib/reference";
 import { num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/targets")({
 });
 
 function Targets() {
+  const { PROGRESS, TARGETS, kpi } = useData();
   return (
     <>
       <PageHeader title="Targets" subtitle="Each target has a baseline year, a target year and a target value. Progress is measured from the baseline towards the target." />

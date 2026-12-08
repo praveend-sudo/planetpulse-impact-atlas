@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/app-shell";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { DataProvider, snapshotQuery } from "@/lib/data";
 import { AppProvider } from "@/lib/store";
 
 function NotFoundComponent() {
@@ -107,6 +108,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
   }),
+  // Every screen reads the same organisation data, loaded once here.
+  loader: ({ context }) => context.queryClient.ensureQueryData(snapshotQuery),
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -132,6 +135,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <DataProvider>
       <AppProvider>
         <TooltipProvider delayDuration={150}>
           <AppShell>
@@ -141,6 +145,7 @@ function RootComponent() {
           <Toaster position="top-right" />
         </TooltipProvider>
       </AppProvider>
+      </DataProvider>
     </QueryClientProvider>
   );
 }

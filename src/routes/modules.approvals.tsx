@@ -7,7 +7,8 @@ import { Chip, EmptyState, PageHeader, Panel, StatusChip } from "@/components/pp
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { SOURCE_LABEL, branchName, kpi, type DataTask } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { SOURCE_LABEL, type DataTask, type Kpi } from "@/lib/reference";
 import { fmtDate, num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { awaitsApproval, validateValue, variancePct } from "@/lib/rules";
@@ -18,15 +19,15 @@ export const Route = createFileRoute("/modules/approvals")({
   component: Approvals,
 });
 
-const checksOf = (t: DataTask) => {
-  const def = kpi(t.kpi);
+const checksOf = (t: DataTask, def: Kpi) => {
   return validateValue({
-    value: t.value, min: def.min, max: Math.max(def.max, def.latest * 3), prev: t.prev, thresholdPct: def.threshold,
+    value: t.value, min: def.min, max: Math.max(def.max, def.latest * 3), prev: t.hasPrev ? t.prev : null, thresholdPct: def.threshold,
     unit: def.unit, expectedUnit: def.unit, period: t.period, expectedPeriod: t.period,
   });
 };
 
 function Approvals() {
+  const { branchName, kpi } = useData();
   const { tasks, role, me, patchTask } = useApp();
   const [reject, setReject] = useState<DataTask | null>(null);
   const [reason, setReason] = useState("");
@@ -60,7 +61,7 @@ function Approvals() {
         <div className="space-y-4">
           {queue.map((t) => {
             const def = kpi(t.kpi);
-            const checks = checksOf(t);
+            const checks = checksOf(t, kpi(t.kpi));
             const v = t.value === null ? 0 : variancePct(t.value, t.prev);
             const self = t.enteredBy === me.name;
             return (

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Slider } from "@/components/ui/slider";
-import { branchName, kpi } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
 import { pageHead } from "@/lib/head";
 import { optionalStrings } from "@/lib/search";
 import { canSubmitExtraction, fieldStatus, validateValue } from "@/lib/rules";
@@ -28,6 +28,7 @@ const SAMPLE: Field[] = [
 ];
 
 function Extraction() {
+  const { branchName, kpi } = useData();
   const { task } = Route.useSearch();
   const { tasks, threshold, setThreshold, role, patchTask, addAlert, me, readOnly } = useApp();
   const target = tasks.find((t) => t.id === task) ?? tasks.find((t) => t.kpi === "E01" && t.branch === "CP01");
@@ -60,7 +61,7 @@ function Extraction() {
     const units = Number((fields[0]?.value ?? "").replace(/[^0-9.]/g, ""));
     const period = (fields[1]?.value ?? "").trim();
     const checks = validateValue({
-      value: Number.isNaN(units) ? null : units, min: def.min, max: def.max, prev: target.prev, thresholdPct: def.threshold,
+      value: Number.isNaN(units) ? null : units, min: def.min, max: def.max, prev: target.hasPrev ? target.prev : null, thresholdPct: def.threshold,
       unit: def.unit, expectedUnit: def.unit, period, expectedPeriod: target.period,
     });
     const lowest = Math.min(...fields.map((f) => f.confidence));

@@ -5,7 +5,8 @@ import { useState } from "react";
 import { Chip, EmptyState, PageHeader, Panel, type ChipTone } from "@/components/pp";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { KPIS, type AuditAction } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { type AuditAction } from "@/lib/reference";
 import { fmtDate } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { useApp } from "@/lib/store";
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/modules/audit-trail")({
 const TONE: Record<AuditAction, ChipTone> = { created: "neutral", extracted: "warn", edited: "info", submitted: "info", approved: "good", rejected: "bad", exported: "mint", synced: "neutral" };
 
 function AuditTrail() {
+  const { KPIS } = useData();
   const { audit } = useApp();
   const [f, setF] = useState({ kpi: "all", actor: "all", action: "all", date: "" });
   const actors = [...new Set(audit.map((a) => a.actor))];

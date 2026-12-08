@@ -6,7 +6,8 @@ import { Bar, Chip, EmptyState, PageHeader, Panel, Ring } from "@/components/pp"
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { BRANCHES, DEPARTMENTS, PILLAR_BARS, PILLAR_NAME, QUARTERS, REGIONS, SERIES, type Pillar } from "@/lib/fixtures";
+import { useData, type Data } from "@/lib/data";
+import { PILLAR_NAME, type Pillar } from "@/lib/reference";
 import { num } from "@/lib/format";
 
 type ChartDef = {
@@ -58,7 +59,7 @@ const CHARTS: Record<Pillar, ChartDef[]> = {
 
 export type PillarSearch = { view: string; region: string; dept: string };
 
-function rows(def: ChartDef, s: PillarSearch) {
+function rows(def: ChartDef, s: PillarSearch, { BRANCHES, QUARTERS, SERIES }: Pick<Data, "BRANCHES" | "QUARTERS" | "SERIES">) {
   const weight = s.region === "all" || !def.additive ? 1 : BRANCHES.filter((b) => b.region === s.region).reduce((a, b) => a + b.weight, 0);
   const quarterly = QUARTERS.map((q, i) => {
     const row: Record<string, string | number> = { q };
@@ -66,10 +67,12 @@ function rows(def: ChartDef, s: PillarSearch) {
     return row;
   });
   if (s.view !== "year") return quarterly;
-  return [
-    { label: "2022 (Q3 to Q4)", from: 0, to: 2 },
-    { label: "2023", from: 2, to: 6 },
-  ].map((y) => {
+  const years = [...new Set(QUARTERS.map((q) => q.slice(0, 2)))].map((yy) => {
+    const idx = QUARTERS.map((q, i) => (q.startsWith(yy) ? i : -1)).filter((i) => i >= 0);
+    const from = idx[0] ?? 0;
+    return { label: idx.length < 4 ? `20${yy} (${idx.length} quarter${idx.length === 1 ? "" : "s"})` : `20${yy}`, from, to: from + idx.length };
+  });
+  return years.map((y) => {
     const row: Record<string, string | number> = { q: y.label };
     for (const sr of def.series) {
       const vals = quarterly.slice(y.from, y.to).map((r) => Number(r[sr.key] ?? 0));
@@ -81,6 +84,8 @@ function rows(def: ChartDef, s: PillarSearch) {
 }
 
 export function PillarPage({ pillar, search, onSearch }: { pillar: Pillar; search: PillarSearch; onSearch: (patch: Partial<PillarSearch>) => void }) {
+  const data = useData();
+  const { DEPARTMENTS, PILLAR_BARS, QUARTERS, REGIONS, SERIES } = useData();
   const [open, setOpen] = useState<ChartDef | null>(null);
   const value = SERIES[pillar]?.at(-1) ?? 0;
   const charts = CHARTS[pillar].filter((d) => search.dept === "all" || d.dept === search.dept);
@@ -134,7 +139,7 @@ export function PillarPage({ pillar, search, onSearch }: { pillar: Pillar; searc
                 <span>Unit: {d.unit}</span>
                 {search.region !== "all" ? <Chip tone={d.additive ? "info" : "neutral"}>{d.additive ? search.region : "Bank-wide figure"}</Chip> : null}
               </div>
-              <SeriesChart data={rows(d, search)} series={d.series} legend={d.series.length > 1} />
+              <SeriesChart data={rows(d, search, data)} series={d.series} legend={d.series.length > 1} />
             </Panel>
           ))}
         </div>
@@ -162,7 +167,7 @@ export function PillarPage({ pillar, search, onSearch }: { pillar: Pillar; searc
                     </tr>
                   </thead>
                   <tbody>
-                    {rows(open, { ...search, view: "quarter" }).map((r, i) => (
+                    {rows(open, { ...search, view: "quarter" }, data).map((r, i) => (
                       <tr key={String(r["q"])} className="border-b border-border">
                         <td className="py-2 pr-3 font-semibold">{r["q"]}</td>
                         {open.series.map((s) => <td key={s.key} className="py-2 pr-3 tabular-nums">{num(Number(r[s.key] ?? 0), 1)}</td>)}

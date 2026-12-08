@@ -1,7 +1,8 @@
 import { addDays, endOfMonth, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { useState } from "react";
 
-import { DEMO_TODAY, EVENT_META, type CalEvent } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { EVENT_META, type CalEvent } from "@/lib/reference";
 import { cn } from "@/lib/utils";
 
 export function MonthGrid({
@@ -13,6 +14,7 @@ export function MonthGrid({
   onMove?: (id: string, date: string) => void;
   onSelect?: (e: CalEvent) => void;
 }) {
+  const { DEMO_TODAY } = useData();
   const [over, setOver] = useState<string | null>(null);
   const first = startOfMonth(parseISO(month));
   const start = startOfWeek(first, { weekStartsOn: 1 });

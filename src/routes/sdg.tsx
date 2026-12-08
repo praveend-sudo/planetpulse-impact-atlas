@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Chip, PageHeader } from "@/components/pp";
-import { SDG_KPIS, SDG_NAMES, TARGETS, kpi } from "@/lib/fixtures";
+import { useData } from "@/lib/data";
+import { SDG_NAMES } from "@/lib/reference";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/sdg")({
 });
 
 function Sdg() {
+  const { SDG_KPIS, TARGETS, kpi } = useData();
   const mapped = Object.keys(SDG_KPIS).length;
   return (
     <>
