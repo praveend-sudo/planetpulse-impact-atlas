@@ -2,7 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, TablesUpdate } from "@/integrations/supabase/types";
 
-import type { Alert, AuditAction, CalEvent, DataTask, Loan, Reminder, ReportId, ReportStatus, Segment, WorkTask } from "./reference";
+import type { Alert, AuditAction, CalEvent, DataTask, Loan, Reminder, ReportId, ReportStatus, Segment, Target, WorkTask } from "./reference";
 import type { Snapshot } from "./snapshot";
 
 export type SaveContext = {
@@ -145,6 +145,21 @@ export const saveThreshold = (c: SaveContext, threshold: number) =>
   check(supabase.from("organisations").update({ ai_confidence_threshold: threshold }).eq("id", c.orgId));
 
 export const saveMaterial = (id: string, material: boolean) => check(supabase.from("materiality_topics").update({ is_material: material }).eq("id", id));
+
+const targetValues = (c: SaveContext, t: Target) => {
+  const kpiId = c.ids.kpis[t.kpi];
+  if (!kpiId) throw new Error("The selected KPI could not be found. Refresh and try again.");
+  return {
+    kpi_id: kpiId, statement: t.statement, unit: t.unit, baseline_year: t.baselineYear, baseline_value: t.baseline,
+    target_year: t.targetYear, target_value: t.target, current_value: t.current, on_track: t.onTrack, sdg_numbers: t.sdgs,
+  };
+};
+
+export const createTarget = (c: SaveContext, t: Target) =>
+  check(supabase.from("targets").insert({ id: t.id, org_id: c.orgId, ...targetValues(c, t) }));
+
+export const saveTarget = (c: SaveContext, t: Target) =>
+  check(supabase.from("targets").update(targetValues(c, t)).eq("id", t.id));
 
 /** For actions the database does not log by itself (data tasks, values, loan tags and reports are logged by triggers). */
 export const writeAudit = (c: SaveContext, action: AuditAction, entity: string, detail: string, kpi: string | null) =>

@@ -2,12 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import {
   canFinalise,
+  canManageTargets,
   canRemindOn,
   canSubmitExtraction,
   escalationLevel,
   fieldStatus,
   reminderDue,
   reportCompleteness,
+  targetError,
+  targetOnTrack,
+  targetProgress,
   taskHealth,
   tco2e,
   validateValue,
@@ -66,6 +70,30 @@ describe("report finalisation", () => {
     expect(canFinalise(["approved", "checked"])).toBe(false);
     expect(canFinalise(["approved", "published"])).toBe(true);
     expect(reportCompleteness(["approved", "checked", "received", "approved"])).toBe(50);
+  });
+});
+
+describe("targets", () => {
+  it("lets only the ESG Head create or edit targets", () => {
+    expect(canManageTargets("esg_head")).toBe(true);
+    expect(canManageTargets("segment_owner")).toBe(false);
+    expect(canManageTargets("board_viewer")).toBe(false);
+  });
+  it("requires the target year to be after the baseline year", () => {
+    expect(targetError({ baselineYear: 2026, baseline: 100, targetYear: 2026, target: 80 })).toBe("The target year must be after the baseline year.");
+    expect(targetError({ baselineYear: 2024, baseline: 100, targetYear: 2028, target: 50 })).toBeNull();
+  });
+  it("measures progress for both increasing and decreasing targets", () => {
+    expect(targetProgress({ baseline: 100, current: 75, target: 50 })).toBe(50);
+    expect(targetProgress({ baseline: 10, current: 15, target: 20 })).toBe(50);
+    expect(targetProgress({ baseline: 100, current: 100, target: 100 })).toBe(100);
+    expect(targetProgress({ baseline: 100, current: 0, target: 50 })).toBe(100);
+    expect(targetProgress({ baseline: 100, current: 120, target: 50 })).toBe(0);
+  });
+  it("checks the current value against the straight-line path to the target", () => {
+    expect(targetOnTrack({ baselineYear: 2024, baseline: 100, current: 70, targetYear: 2028, target: 50 }, "2026-06-30")).toBe(true);
+    expect(targetOnTrack({ baselineYear: 2024, baseline: 10, current: 14, targetYear: 2028, target: 20 }, "2026-06-30")).toBe(false);
+    expect(targetOnTrack({ baselineYear: 2024, baseline: 10, current: 20, targetYear: 2028, target: 20 }, "2028-01-01")).toBe(true);
   });
 });
 

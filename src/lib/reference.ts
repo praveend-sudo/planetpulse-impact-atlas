@@ -290,6 +290,7 @@ export const SERIES_KPI: Record<string, string[]> = {
 export const BRANCH_SHARE_KPI = "E01";
 
 export type Target = { id: string; kpi: string; statement: string; baselineYear: number; baseline: number; targetYear: number; target: number; current: number; unit: string; sdgs: number[]; onTrack: boolean };
+export type TargetInput = Pick<Target, "kpi" | "statement" | "baselineYear" | "baseline" | "targetYear" | "target" | "sdgs">;
 export type Factor = { key: string; activity: string; unit: string; factor: number; scope: 1 | 2 | 3; source: string; year: string };
 export type Activity = { scope: 1 | 2 | 3; activity: string; quantity: number; unit: string; factor: string | null };
 export type Connector = {

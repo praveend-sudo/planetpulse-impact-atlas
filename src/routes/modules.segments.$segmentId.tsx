@@ -9,7 +9,7 @@ import { useData } from "@/lib/data";
 import { PILLAR_NAME } from "@/lib/reference";
 import { fmtDate } from "@/lib/format";
 import { pageHead } from "@/lib/head";
-import { isApproved, isOpen, ragOfProgress } from "@/lib/rules";
+import { isApproved, isOpen, ragOfProgress, targetProgress } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/modules/segments/$segmentId")({
@@ -18,16 +18,16 @@ export const Route = createFileRoute("/modules/segments/$segmentId")({
 });
 
 function SegmentPage() {
-  const { KPIS, TARGETS, branchName, kpi, user, daysUntil } = useData();
+  const { KPIS, branchName, kpi, user, daysUntil } = useData();
   const { segmentId } = Route.useParams();
-  const { segments, tasks, workTasks, role, me, signoffs, signOff, patchSegment } = useApp();
+  const { segments, targets: allTargets, tasks, workTasks, role, me, signoffs, signOff, patchSegment } = useApp();
   const s = segments.find((x) => x.id === segmentId);
   if (!s) return <EmptyState title="We could not find that segment" hint="Go back to Segments and owners to see every segment." />;
   const ts = tasks.filter((t) => s.kpis.includes(t.kpi));
   const pending = ts.filter((t) => !isApproved(t.status));
   const late = ts.filter((t) => isOpen(t.status) && daysUntil(t.due) < 0);
   const work = workTasks.filter((w) => w.segment === s.id);
-  const targets = TARGETS.filter((t) => s.kpis.includes(t.kpi));
+  const targets = allTargets.filter((t) => s.kpis.includes(t.kpi));
   const signed = signoffs.includes(s.id);
   const mayEdit = role === "esg_head";
   const maySign = mayEdit || (role === "segment_owner" && (s.owner === me.id || s.deputy === me.id));
@@ -109,7 +109,7 @@ function SegmentPage() {
             {targets.length === 0 ? <p className="text-sm text-muted-foreground">No targets are set for this segment's KPIs.</p> : (
               <div className="space-y-3">
                 {targets.map((t) => {
-                  const pct = Math.round(((t.current - t.baseline) / (t.target - t.baseline)) * 100);
+                  const pct = targetProgress(t);
                   return <div key={t.id}><Bar label={t.statement} value={pct} tone={t.onTrack ? "green" : "amber"} /><p className="mt-1 text-xs text-muted-foreground">{t.onTrack ? "On track" : "Off track"}</p></div>;
                 })}
               </div>

@@ -43,6 +43,13 @@
       "when": 1796733004977,
       "tag": "0005_task_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796734734865,
+      "tag": "0006_allow_demo_target_editing",
+      "breakpoints": true
     }
   ]
 }

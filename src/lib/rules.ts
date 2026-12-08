@@ -1,5 +1,5 @@
 // Business rules shared by every capture route (form, Excel, AI extraction, API).
-import type { TaskStatus } from "./reference";
+import type { Role, Target, TaskStatus } from "./reference";
 
 export type Check = { rule: "missing" | "range" | "variance" | "period" | "unit"; message: string };
 
@@ -101,4 +101,31 @@ export function taskHealth(daysUntilDue: number, done: boolean): TaskHealth {
   if (done) return "done";
   if (daysUntilDue < 0) return "late";
   return daysUntilDue <= 7 ? "due_soon" : "on_track";
+}
+
+/** Only the ESG Head manages targets; every other role can view them. */
+export const canManageTargets = (role: Role) => role === "esg_head";
+
+/** Percentage travelled from the baseline towards the target, in either direction. */
+export function targetProgress(t: Pick<Target, "baseline" | "target" | "current">): number {
+  if (t.target === t.baseline) return t.current === t.target ? 100 : 0;
+  const pct = Math.round(((t.current - t.baseline) / (t.target - t.baseline)) * 100);
+  return Math.max(0, Math.min(100, pct));
+}
+
+/** On track means the current value has reached the straight-line path from baseline to target. */
+export function targetOnTrack(t: Pick<Target, "baselineYear" | "baseline" | "targetYear" | "target" | "current">, today: string): boolean {
+  if (t.targetYear <= t.baselineYear) return false;
+  if (t.target === t.baseline) return t.current === t.target;
+  const year = Number(today.slice(0, 4));
+  const fraction = Math.max(0, Math.min(1, (year - t.baselineYear) / (t.targetYear - t.baselineYear)));
+  const expected = t.baseline + (t.target - t.baseline) * fraction;
+  return t.target > t.baseline ? t.current >= expected : t.current <= expected;
+}
+
+export function targetError(t: Pick<Target, "baselineYear" | "baseline" | "targetYear" | "target">): string | null {
+  if (![t.baselineYear, t.baseline, t.targetYear, t.target].every(Number.isFinite)) return "Enter a baseline year and value, and a target year and value.";
+  if (!Number.isInteger(t.baselineYear) || !Number.isInteger(t.targetYear)) return "Baseline and target years must be whole years.";
+  if (t.targetYear <= t.baselineYear) return "The target year must be after the baseline year.";
+  return null;
 }

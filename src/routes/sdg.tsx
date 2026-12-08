@@ -5,6 +5,7 @@ import { useData } from "@/lib/data";
 import { SDG_NAMES } from "@/lib/reference";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
+import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/sdg")({
   head: () => pageHead("SDG", "The 17 UN Sustainable Development Goals, showing which ones the bank's KPIs and targets contribute to."),
@@ -12,7 +13,8 @@ export const Route = createFileRoute("/sdg")({
 });
 
 function Sdg() {
-  const { SDG_KPIS, TARGETS, kpi } = useData();
+  const { SDG_KPIS, kpi } = useData();
+  const { targets } = useApp();
   const mapped = Object.keys(SDG_KPIS).length;
   return (
     <>
@@ -22,7 +24,7 @@ function Sdg() {
           const n = i + 1;
           const codes = SDG_KPIS[n] ?? [];
           const on = codes.length > 0;
-          const hasTarget = TARGETS.some((t) => t.sdgs.includes(n));
+          const hasTarget = targets.some((t) => t.sdgs.includes(n));
           return (
             <section key={name} className={cn("rounded-xl border p-4", on ? "border-primary bg-card" : "border-border bg-muted/60 text-muted-foreground")}>
               <div className="flex items-start gap-3">

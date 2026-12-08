@@ -4,11 +4,11 @@ import { toast } from "sonner";
 
 import { snapshotQuery, useData, type Data } from "./data";
 import * as db from "./persist";
-import { reminderDue } from "./rules";
+import { canManageTargets, reminderDue, targetOnTrack } from "./rules";
 import {
   READ_ONLY_ROLES,
   type Alert, type AuditAction, type AuditEntry, type CalEvent, type DataTask, type Loan, type ReportId,
-  type Reminder, type ReportStatus, type Role, type Segment, type TaskRef, type User, type WorkTask,
+  type Reminder, type ReportStatus, type Role, type Segment, type Target, type TargetInput, type TaskRef, type User, type WorkTask,
 } from "./reference";
 import { localTime } from "./snapshot";
 
@@ -21,6 +21,7 @@ type State = {
   loans: Loan[];
   events: CalEvent[];
   segments: Segment[];
+  targets: Target[];
   audit: AuditEntry[];
   signoffs: string[];
   reportStatus: Record<ReportId, ReportStatus>;
@@ -49,6 +50,8 @@ type Ctx = State & {
   signOff: (segmentId: string) => void;
   patchSegment: (id: string, patch: Partial<Segment>) => void;
   addSegment: (seg: Segment) => void;
+  addTarget: (t: TargetInput) => void;
+  patchTarget: (id: string, patch: Partial<TargetInput>) => void;
   setReportStatus: (id: ReportId, s: ReportStatus) => void;
   setThreshold: (n: number) => void;
   toggleMaterial: (id: string) => void;
@@ -68,6 +71,7 @@ const fromData = (d: Data, role: Role): State => ({
   loans: d.LOANS,
   events: d.EVENTS,
   segments: d.SEGMENTS,
+  targets: d.TARGETS,
   audit: d.AUDIT,
   signoffs: d.signoffs,
   reportStatus: Object.fromEntries(d.REPORTS.map((r) => [r.id, r.status])) as Record<ReportId, ReportStatus>,
@@ -253,6 +257,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
         save(() => db.createSegment(c, next));
         const a = logged("created", `Segment: ${next.name}`, `Owner ${data.user(next.owner).name}`, null);
         setS((p) => ({ ...p, segments: [...p.segments, next], audit: [a, ...p.audit] }));
+      },
+      addTarget: (input) => {
+        if (!canManageTargets(s.role)) return;
+        const k = data.kpi(input.kpi);
+        const next: Target = { ...input, id: crypto.randomUUID(), current: k.latest, unit: k.unit, onTrack: false };
+        next.onTrack = targetOnTrack(next, data.DEMO_TODAY);
+        save(() => db.createTarget(c, next));
+        const a = logged("created", `Target: ${next.kpi}`, `${next.statement}; target ${next.target} ${next.unit} by ${next.targetYear}`, next.kpi);
+        setS((p) => ({ ...p, targets: [...p.targets, next].sort((x, y) => x.kpi.localeCompare(y.kpi)), audit: [a, ...p.audit] }));
+      },
+      patchTarget: (id, patch) => {
+        if (!canManageTargets(s.role)) return;
+        const existing = s.targets.find((t) => t.id === id);
+        if (!existing) return;
+        const changedKpi = patch.kpi !== undefined && patch.kpi !== existing.kpi;
+        const k = data.kpi(patch.kpi ?? existing.kpi);
+        const next: Target = { ...existing, ...patch, ...(changedKpi ? { current: k.latest, unit: k.unit } : {}) };
+        next.onTrack = targetOnTrack(next, data.DEMO_TODAY);
+        save(() => db.saveTarget(c, next));
+        const a = logged("edited", `Target: ${next.kpi}`, `${next.statement}; target ${next.target} ${next.unit} by ${next.targetYear}`, next.kpi);
+        setS((p) => ({ ...p, targets: p.targets.map((t) => (t.id === id ? next : t)), audit: [a, ...p.audit] }));
       },
       setReportStatus: (id, status) => {
         save(() => db.saveReportStatus(c, id, status));
