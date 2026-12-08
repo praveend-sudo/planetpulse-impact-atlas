@@ -36,6 +36,13 @@
       "when": 1796732689767,
       "tag": "0004_restore_editable_demo_before_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796733004977,
+      "tag": "0005_task_reminders",
+      "breakpoints": true
     }
   ]
 }

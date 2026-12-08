@@ -172,7 +172,7 @@ export type WorkTask = {
   delegatedTo: string | null;
 };
 
-export type AlertType = "deadline" | "overdue" | "outlier" | "report_due" | "regulatory_update" | "sync_failed";
+export type AlertType = "deadline" | "overdue" | "outlier" | "report_due" | "regulatory_update" | "sync_failed" | "reminder";
 export const ALERT_LABEL: Record<AlertType, string> = {
   deadline: "Deadline in 7 days",
   overdue: "Task overdue",
@@ -180,9 +180,34 @@ export const ALERT_LABEL: Record<AlertType, string> = {
   report_due: "Report due",
   regulatory_update: "New regulatory update",
   sync_failed: "API sync failed",
+  reminder: "Reminder",
+};
+/** Plain-English meaning of each alert type and what to do about it, shown in the notification details. */
+export const ALERT_HELP: Record<AlertType, string> = {
+  deadline: "A task is due within seven days. Enter the value, or reassign the task if the owner is away.",
+  overdue: "A task has passed its due date. It moves up the escalation ladder until the value is submitted.",
+  outlier: "A submitted value is outside its usual range or changed more than the allowed percentage. The checker should confirm it against the evidence.",
+  report_due: "A report or regulatory return is close to its filing date. Check its completeness and close the open tasks behind it.",
+  regulatory_update: "A regulator or standard setter published new guidance. Review whether any KPI or report needs to change.",
+  sync_failed: "An automatic data feed did not finish. Open the connector to see which records were rejected and why.",
+  reminder: "A colleague set this reminder for a task. Open the task to act on it.",
+};
+/** A task as people refer to it: its kind and its reference, e.g. T-014 or W-003. */
+export type TaskRef = { kind: "data" | "work"; id: string };
+export type Reminder = {
+  id: string; task: TaskRef; taskUid: string; on: string; to: string; by: string; note: string;
+  status: "scheduled" | "cancelled"; read: boolean;
 };
 export type AlertLink = "/reports" | "/modules/tasks" | "/modules/approvals" | "/modules/integrations" | "/modules/kpi-library" | "/modules/data-collection";
-export type Alert = { id: string; type: AlertType; message: string; at: string; read: boolean; channel: string; link: AlertLink };
+export type Alert = {
+  id: string; type: AlertType; message: string; at: string; read: boolean; channel: string; link: AlertLink;
+  /** The task this alert is about, when there is one. */
+  task: TaskRef | null;
+  /** Extra text shown in the details, such as a reminder note. */
+  note: string | null;
+  /** Who raised it, when a person did. */
+  from: string | null;
+};
 
 export type TagStatus = "eligible" | "not_eligible" | "needs_evidence";
 export const TAG_LABEL: Record<TagStatus, string> = {

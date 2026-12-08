@@ -10,4 +10,6 @@ export function optionalStrings<K extends string>(keys: readonly K[]) {
   };
 }
 export const pillarSearch = optionalStrings(["view", "region", "dept"] as const);
+export const taskSearch = optionalStrings(["view", "task"] as const);
+export const alertSearch = optionalStrings(["alert"] as const);
 export const viewSearch = optionalStrings(["view"] as const);

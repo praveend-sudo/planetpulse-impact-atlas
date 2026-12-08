@@ -7,7 +7,7 @@ import {
   BRANCH_SHARE_KPI, REPORT_DEFS, ROLE_LABEL, SERIES_KPI, SOURCE_LABEL, TAG_LABEL,
   type Activity, type Alert, type AlertLink, type AuditAction, type AuditEntry, type BorrowerQ, type Branch, type CalEvent,
   type CalTemplate, type Connector, type DataTask, type EventType, type Factor, type Kpi, type KpiBar, type Loan, type Period,
-  type Pillar, type Report, type ReportId, type ReportStatus, type Role, type Segment, type Target, type Topic, type User,
+  type Pillar, type Reminder, type Report, type ReportId, type ReportStatus, type Role, type Segment, type Target, type Topic, type User,
   type WorkTask,
 } from "./reference";
 
@@ -47,6 +47,7 @@ export type Snapshot = {
   DATA_TASKS: DataTask[];
   WORK_TASKS: WorkTask[];
   ALERTS: Alert[];
+  REMINDERS: Reminder[];
   ESCALATION: { level: number; days: number; who: string; how: string }[];
   FACTORS: Factor[];
   ACTIVITY: Activity[];
@@ -316,7 +317,16 @@ export function buildSnapshot(raw: Raw, realToday: string): Snapshot {
   const ALERTS: Alert[] = [...raw.alerts].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((a) => ({
     id: a.id, type: a.type, message: a.message, at: local(a.created_at).slice(0, 10), read: a.read_at !== null, channel: a.channel,
     link: (a.link ?? "/modules/tasks") as AlertLink,
+    task: a.task_id && taskOf.get(a.task_id) ? { kind: "data" as const, id: taskOf.get(a.task_id)?.ref ?? "" } : null, note: null, from: null,
   }));
+  const workOf = index(raw.work_tasks);
+  const REMINDERS: Reminder[] = [...raw.task_reminders].sort((a, b) => a.remind_on.localeCompare(b.remind_on)).flatMap((r) => {
+    const ref = r.task_kind === "work" ? workOf.get(r.task_id)?.ref : taskOf.get(r.task_id)?.ref;
+    return ref ? [{
+      id: r.id, task: { kind: r.task_kind, id: ref }, taskUid: r.task_id, on: r.remind_on, to: r.recipient_id ?? "", by: r.created_by ?? "",
+      note: r.note, status: r.status === "cancelled" ? "cancelled" as const : "scheduled" as const, read: r.read_at !== null,
+    }] : [];
+  });
 
   // Carbon
   const FACTORS: Factor[] = live(raw.emission_factors).map((f) => ({
@@ -429,7 +439,7 @@ export function buildSnapshot(raw: Raw, realToday: string): Snapshot {
       scoreChange: (SERIES["overall"]?.at(-1) ?? 0) - (SERIES["overall"]?.at(-2) ?? 0),
       targetsOnTrack: targets.filter((t) => t.on_track).length, targetsTotal: targets.length, burnUp, wrongWay: wrongWay.slice(0, 4),
     },
-    EVENTS, CAL_TEMPLATES, PERIODS, DATA_TASKS, WORK_TASKS, ALERTS,
+    EVENTS, CAL_TEMPLATES, PERIODS, DATA_TASKS, WORK_TASKS, ALERTS, REMINDERS,
     ESCALATION: [...raw.escalation_rules].sort((a, b) => a.level - b.level).map((e) => ({ level: e.level, days: e.days_after_due, who: e.recipient_role, how: e.channel })),
     FACTORS, ACTIVITY,
     TAXONOMY: raw.taxonomy_categories.map((c) => ({ name: c.name, evidence: c.evidence_required })),

@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { differenceInCalendarDays, parseISO } from "date-fns";
-import { Paperclip, Plus } from "lucide-react";
+import { BellRing, Paperclip, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Chip, EmptyState, PageHeader, Panel, Who, type ChipTone } from "@/components/pp";
+import { Chip, EmptyState, PageHeader, Panel, Stat, Who, type ChipTone } from "@/components/pp";
+import { ReminderBox, shiftDay } from "@/components/reminders";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,13 +18,13 @@ import { useData } from "@/lib/data";
 import { EVENT_META, WORK_STATUS_LABEL, type WorkStatus, type WorkTask } from "@/lib/reference";
 import { fmtDate, fmtDay } from "@/lib/format";
 import { pageHead } from "@/lib/head";
-import { isOpen } from "@/lib/rules";
-import { viewSearch } from "@/lib/search";
+import { canRemindOn, isOpen, taskHealth } from "@/lib/rules";
+import { taskSearch } from "@/lib/search";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/modules/tasks")({
-  validateSearch: viewSearch,
-  head: () => pageHead("Tasks", "Data tasks and work tasks in one place: yours, your team's, a board, a filtered list and a timeline."),
+  validateSearch: taskSearch,
+  head: () => pageHead("Tasks", "Create tasks, set reminders and monitor progress: yours, your team's, a board, a filtered list and a timeline."),
   component: TasksPage,
 });
 
@@ -34,22 +35,26 @@ type Item = {
   id: string; kind: "data" | "work"; title: string; segment: string | null; owner: string; due: string;
   priority: "low" | "medium" | "high"; group: Group; label: string;
 };
-const VIEWS = [["my", "My tasks"], ["team", "Team tasks"], ["kanban", "Board"], ["list", "List"], ["timeline", "Timeline"]] as const;
+const VIEWS = [["my", "My tasks"], ["team", "Team tasks"], ["monitor", "Monitor"], ["kanban", "Board"], ["list", "List"], ["timeline", "Timeline"]] as const;
 const PRIORITY_TONE: Record<Item["priority"], ChipTone> = { low: "neutral", medium: "info", high: "rust" };
 
 function TasksPage() {
   const { USERS, branchName, kpi, user, daysUntil, DEMO_TODAY, ROLE_USER } = useData();
-  const { view = "my" } = Route.useSearch();
+  const { view = "my", task: openId = null } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { tasks, workTasks, me, role, segments, events, readOnly, patchTask, patchWorkTask, addWorkTask } = useApp();
-  const [openId, setOpenId] = useState<string | null>(null);
+  const { tasks, workTasks, me, role, segments, events, readOnly, patchTask, patchWorkTask, addWorkTask, reminders, addReminder, cancelReminder, taskTitle } = useApp();
+  const setOpenId = (id: string | null) => void navigate({ to: ".", search: id ? { view, task: id } : { view } });
   const [creating, setCreating] = useState(false);
   const [f, setF] = useState({ segment: "all", owner: "all", group: "all", kind: "all", priority: "all" });
   const [picked, setPicked] = useState<string[]>([]);
   const [bulkOwner, setBulkOwner] = useState("");
   const [bulkDue, setBulkDue] = useState("");
   const [comment, setComment] = useState("");
-  const [draft, setDraft] = useState({ title: "", segment: "none", owner: me.id, due: "2027-01-29", priority: "medium" as Item["priority"] });
+  const blank = () => ({
+    title: "", description: "", segment: "none", owner: me.id, reviewer: ROLE_USER.esg_head, due: shiftDay(DEMO_TODAY, 7), priority: "medium" as Item["priority"],
+    remind: true, remindOn: shiftDay(DEMO_TODAY, 5),
+  });
+  const [draft, setDraft] = useState(blank);
 
   const items: Item[] = [
     ...workTasks.map<Item>((w) => ({
@@ -79,7 +84,11 @@ function TasksPage() {
   const applyBulk = (kind: "owner" | "due" | "remind") => {
     if (picked.length === 0) return;
     if (kind === "remind") {
-      toast.success(`Reminder sent for ${picked.length} task${picked.length === 1 ? "" : "s"}`, { description: "Owners are reminded in the app. Email reminders are switched on in step 4." });
+      for (const id of picked) {
+        const i = items.find((x) => x.id === id);
+        if (i) addReminder({ kind: i.kind, id }, { on: DEMO_TODAY, to: i.owner, note: `Sent by ${me.name}` });
+      }
+      toast.success(`Reminder sent for ${picked.length} task${picked.length === 1 ? "" : "s"}`, { description: "Owners see it under the bell now. Email reminders arrive in a later step." });
     } else {
       for (const id of picked) {
         const patch = kind === "owner" ? { owner: bulkOwner } : { due: bulkDue };
@@ -141,13 +150,29 @@ function TasksPage() {
     </Select>
   );
 
+  // Monitoring
+  // A data task waiting for its checker is no longer late for its owner, matching the overdue count elsewhere.
+  const health = (i: Item) => taskHealth(daysUntil(i.due), i.group === "done" || (i.kind === "data" && i.group === "in_review"));
+  const lateItems = items.filter((i) => health(i) === "late").sort((a, b) => a.due.localeCompare(b.due));
+  const soonItems = items.filter((i) => health(i) === "due_soon");
+  const doneCount = items.filter((i) => i.group === "done").length;
+  const upcoming = reminders.filter((r) => r.status === "scheduled" && r.on > DEMO_TODAY);
+  const remindedToday = (i: Item) => reminders.some((r) => r.task.kind === i.kind && r.task.id === i.id && r.on === DEMO_TODAY && r.status === "scheduled");
+  const workload = USERS.map((u) => {
+    const mine = items.filter((i) => i.owner === u.id);
+    return {
+      user: u, total: mine.length, done: mine.filter((i) => i.group === "done").length,
+      late: mine.filter((i) => health(i) === "late").length, soon: mine.filter((i) => health(i) === "due_soon").length,
+    };
+  }).filter((w) => w.total > 0).sort((a, b) => b.late - a.late || b.soon - a.soon || a.user.name.localeCompare(b.user.name));
+
   const start = parseISO(`${DEMO_TODAY.slice(0, 7)}-01`);
   const pos = (iso: string) => Math.max(0, Math.min(100, (differenceInCalendarDays(parseISO(iso), start) / 30) * 100));
 
   return (
     <>
       <PageHeader title="Tasks" subtitle="Data tasks come from the reporting calendar. Work tasks are everything else, such as drafting a narrative or collecting a board approval.">
-        <Button disabled={readOnly} onClick={() => setCreating(true)}><Plus className="size-4" /> New work task</Button>
+        <Button disabled={readOnly} onClick={() => setCreating(true)}><Plus className="size-4" /> New task</Button>
       </PageHeader>
       <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Task views">
         {VIEWS.map(([v, l]) => (
@@ -162,6 +187,88 @@ function TasksPage() {
           {mySegments.length === 0 ? <p className="mb-3 text-sm text-muted-foreground">You do not own a segment, so every segment is shown. Switch the demo role to Segment Owner to see one team.</p> : null}
           {table(sorted, false)}
         </Panel>
+      ) : null}
+
+      {view === "monitor" ? (
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <Stat label="Open tasks" value={items.length - doneCount} hint={`of ${items.length} in this period`} tone="info" />
+            <Stat label="Due in 7 days" value={soonItems.length} hint="Not yet finished" tone="warn" />
+            <Stat label="Late" value={lateItems.length} hint="Past the due date, not yet submitted" tone="rust" />
+            <Stat label="Done" value={`${items.length ? Math.round((doneCount / items.length) * 100) : 0}%`} hint={`${doneCount} tasks finished`} tone="good" />
+            <Stat label="Reminders scheduled" value={upcoming.length} hint="Still to be sent" tone="mint" />
+          </div>
+          <div className="grid gap-5 xl:grid-cols-2">
+            <Panel title={`Late tasks (${lateItems.length})`}>
+              {lateItems.length === 0 ? <EmptyState title="Nothing is late" hint="Every open task is still inside its due date." /> : (
+                <ul className="max-h-96 divide-y divide-border overflow-y-auto text-sm">
+                  {lateItems.map((i) => (
+                    <li key={i.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate"><span className="mr-2 text-xs text-muted-foreground">{i.id}</span><Title i={i} /></p>
+                        <p className="text-xs text-muted-foreground">{user(i.owner).name} · due {fmtDate(i.due)} · <span className="font-semibold text-rust">{-daysUntil(i.due)} day{daysUntil(i.due) === -1 ? "" : "s"} late</span></p>
+                      </div>
+                      <Button
+                        size="sm" variant="outline" disabled={readOnly || remindedToday(i)}
+                        onClick={() => {
+                          addReminder({ kind: i.kind, id: i.id }, { on: DEMO_TODAY, to: i.owner, note: `This task is late. Sent by ${me.name}.` });
+                          toast.success(`${user(i.owner).name} has been reminded`);
+                        }}
+                      >
+                        <BellRing className="size-4" /> {remindedToday(i) ? "Reminded" : "Remind"}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+            <Panel title="Workload by owner">
+              <div className="max-h-96 overflow-auto">
+                <table className="w-full text-sm">
+                  <thead className="text-left text-[11px] uppercase text-muted-foreground">
+                    <tr className="border-b border-border"><th className="py-2 pr-3">Owner</th><th className="py-2 pr-3 text-right">Open</th><th className="py-2 pr-3 text-right">Due soon</th><th className="py-2 pr-3 text-right">Late</th><th className="py-2">Done</th></tr>
+                  </thead>
+                  <tbody>
+                    {workload.map((w) => {
+                      const pct = Math.round((w.done / w.total) * 100);
+                      return (
+                        <tr key={w.user.id} className="border-b border-border last:border-0">
+                          <td className="py-2 pr-3 font-medium">{w.user.name}</td>
+                          <td className="py-2 pr-3 text-right tabular-nums">{w.total - w.done}</td>
+                          <td className="py-2 pr-3 text-right tabular-nums">{w.soon}</td>
+                          <td className={`py-2 pr-3 text-right tabular-nums ${w.late ? "font-bold text-rust" : ""}`}>{w.late}</td>
+                          <td className="py-2">
+                            <div className="flex items-center gap-2">
+                              <div className="h-2 w-24 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${w.user.name} tasks done`}>
+                                <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                              </div>
+                              <span className="text-xs tabular-nums text-muted-foreground">{pct}%</span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Panel>
+          </div>
+          <Panel title={`Scheduled reminders (${upcoming.length})`}>
+            {upcoming.length === 0 ? <EmptyState title="No reminders waiting" hint="Open a task and choose Set reminder, or tick the reminder box when you create a task." /> : (
+              <ul className="divide-y divide-border text-sm">
+                {upcoming.map((r) => (
+                  <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium"><span className="mr-2 text-xs text-muted-foreground">{r.task.id}</span>{taskTitle(r.task)}</p>
+                      <p className="text-xs text-muted-foreground">{fmtDate(r.on)} · to {user(r.to).name}{r.note ? ` · ${r.note}` : ""}</p>
+                    </div>
+                    <Button size="sm" variant="ghost" disabled={readOnly} onClick={() => { cancelReminder(r.id); toast("Reminder cancelled"); }}>Cancel</Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
       ) : null}
 
       {view === "list" ? (
@@ -248,7 +355,7 @@ function TasksPage() {
         </Panel>
       ) : null}
 
-      <Sheet open={open !== null} onOpenChange={(o) => { if (!o) { setOpenId(null); setComment(""); } }}>
+      <Sheet open={open !== null} onOpenChange={(o) => { if (!o) { setComment(""); setOpenId(null); } }}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
           {open ? <WorkDetail w={open} comment={comment} setComment={setComment} segName={segName(open.segment)} /> : null}
         </SheetContent>
@@ -256,9 +363,10 @@ function TasksPage() {
 
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent>
-          <DialogHeader><DialogTitle>New work task</DialogTitle><DialogDescription>For work that is not a data figure, such as a narrative, an approval or a survey.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>New task</DialogTitle><DialogDescription>For work that is not a data figure, such as a narrative, an approval or a survey.</DialogDescription></DialogHeader>
           <div className="space-y-3">
-            <div><Label htmlFor="wt-title">Title</Label><Input id="wt-title" className="mt-1" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></div>
+            <div><Label htmlFor="wt-title">Title</Label><Input id="wt-title" className="mt-1" maxLength={120} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></div>
+            <div><Label htmlFor="wt-desc">What needs doing (optional)</Label><Textarea id="wt-desc" className="mt-1" rows={2} maxLength={1000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><Label>Segment</Label>
                 <Select value={draft.segment} onValueChange={(v) => setDraft({ ...draft, segment: v })}>
@@ -272,6 +380,12 @@ function TasksPage() {
                   <SelectContent>{USERS.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
+              <div><Label>Reviewer</Label>
+                <Select value={draft.reviewer} onValueChange={(v) => setDraft({ ...draft, reviewer: v })}>
+                  <SelectTrigger className="mt-1" aria-label="Reviewer"><SelectValue /></SelectTrigger>
+                  <SelectContent>{USERS.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
               <div><Label htmlFor="wt-due">Due date</Label><Input id="wt-due" type="date" className="mt-1" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} /></div>
               <div><Label>Priority</Label>
                 <Select value={draft.priority} onValueChange={(v) => setDraft({ ...draft, priority: v as Item["priority"] })}>
@@ -280,19 +394,32 @@ function TasksPage() {
                 </Select>
               </div>
             </div>
+            <div className="rounded-lg bg-muted p-3">
+              <div className="flex items-center gap-2">
+                <Checkbox id="wt-remind" checked={draft.remind} onCheckedChange={(v) => setDraft({ ...draft, remind: Boolean(v) })} />
+                <Label htmlFor="wt-remind">Remind the owner before it is due</Label>
+              </div>
+              {draft.remind ? (
+                <div className="mt-2">
+                  <Label htmlFor="wt-remind-on" className="text-xs">Remind on</Label>
+                  <Input id="wt-remind-on" type="date" className="mt-1 w-44 bg-card" min={DEMO_TODAY} value={draft.remindOn} onChange={(e) => setDraft({ ...draft, remindOn: e.target.value })} />
+                  {!canRemindOn(draft.remindOn, DEMO_TODAY) ? <p className="mt-1 text-xs text-rust">Choose today or a later date.</p> : null}
+                </div>
+              ) : null}
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreating(false)}>Cancel</Button>
             <Button
-              disabled={draft.title.trim().length < 3 || !draft.due}
+              disabled={draft.title.trim().length < 3 || !draft.due || (draft.remind && !canRemindOn(draft.remindOn, DEMO_TODAY))}
               onClick={() => {
                 addWorkTask({
-                  id: `W-${String(workTasks.length + 1).padStart(3, "0")}`, uid: "", title: draft.title.trim(), description: "", segment: draft.segment === "none" ? null : draft.segment,
-                  owner: draft.owner, reviewer: ROLE_USER.esg_head, due: draft.due, priority: draft.priority, status: "todo", checklist: [], comments: [], attachments: [], delegatedTo: null,
-                });
+                  id: `W-${String(workTasks.length + 1).padStart(3, "0")}`, uid: "", title: draft.title.trim(), description: draft.description.trim(), segment: draft.segment === "none" ? null : draft.segment,
+                  owner: draft.owner, reviewer: draft.reviewer, due: draft.due, priority: draft.priority, status: "todo", checklist: [], comments: [], attachments: [], delegatedTo: null,
+                }, draft.remind ? { on: draft.remindOn, to: draft.owner, note: "" } : undefined);
                 setCreating(false);
-                setDraft({ ...draft, title: "" });
-                toast.success("Work task created");
+                setDraft(blank());
+                toast.success("Task created", { description: draft.remind ? `${user(draft.owner).name} will be reminded on ${fmtDate(draft.remindOn)}.` : `Assigned to ${user(draft.owner).name}.` });
               }}
             >
               Create task
@@ -349,6 +476,10 @@ function WorkDetail({ w, comment, setComment, segName }: { w: WorkTask; comment:
               ))}
             </ul>
           )}
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-bold uppercase text-muted-foreground">Reminders</p>
+          <ReminderBox task={{ kind: "work", id: w.id }} owner={w.owner} due={w.due} />
         </div>
         <div>
           <p className="mb-2 text-xs font-bold uppercase text-muted-foreground">Attachments</p>

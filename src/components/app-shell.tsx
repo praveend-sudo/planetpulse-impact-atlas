@@ -134,6 +134,7 @@ function GlobalSearch() {
 function Notifications() {
   const { alerts, readAlert, readAllAlerts } = useApp();
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
   const unread = alerts.filter((a) => !a.read).length;
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -159,7 +160,7 @@ function Notifications() {
             <li key={a.id}>
               <button
                 type="button"
-                onClick={() => readAlert(a.id)}
+                onClick={() => { readAlert(a.id); setOpen(false); void navigate({ to: "/notifications", search: { alert: a.id } }); }}
                 className={cn("flex w-full gap-3 border-b border-border px-4 py-3 text-left text-sm hover:bg-muted", !a.read && "bg-accent/40")}
               >
                 <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", a.read ? "bg-border" : "bg-destructive")} />

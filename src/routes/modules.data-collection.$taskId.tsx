@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Chip, EmptyState, EscalationLadder, OverdueChip, PageHeader, Panel, StatusChip, Who } from "@/components/pp";
+import { ReminderBox } from "@/components/reminders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,7 +60,7 @@ function ManualEntry({ t }: { t: DataTask }) {
       `${num(value, 1)} ${def.unit} entered by form${flagged ? ", flagged by rule checks" : ", passed all rule checks"}`,
     );
     if (flagged) {
-      addAlert({ type: "outlier", message: `${def.name}, ${branchName(t.branch)}: ${warnings[0]?.message ?? "outside limits"}`, channel: "In-app", link: "/modules/approvals" });
+      addAlert({ type: "outlier", message: `${def.name}, ${branchName(t.branch)}: ${warnings[0]?.message ?? "outside limits"}`, channel: "In-app", link: "/modules/approvals", task: { kind: "data", id: t.id } });
       toast.warning("Submitted with a flag", { description: "The checker will see that this value is outside the usual limits." });
     } else {
       toast.success("Submitted to the checker", { description: "The value passed every rule check." });
@@ -253,6 +254,7 @@ function TaskDetail() {
               <div className="flex flex-wrap gap-1">{def.refs.map((r) => <Chip key={r} tone="info">{r}</Chip>)}</div>
             </div>
           </Panel>
+          <Panel title="Reminders"><ReminderBox task={{ kind: "data", id: t.id }} owner={t.owner} due={t.due} /></Panel>
           <Panel title="People">
             <div className="space-y-3">
               <Who id={t.owner} sub="Data owner" />

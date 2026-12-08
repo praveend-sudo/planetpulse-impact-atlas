@@ -73,7 +73,7 @@ function Extraction() {
     );
     setDone(true);
     if (checks.length > 0) {
-      addAlert({ type: "outlier", message: `${def.name}, ${branchName(target.branch)}: ${checks[0]?.message ?? "flagged"}`, channel: "In-app", link: "/modules/approvals" });
+      addAlert({ type: "outlier", message: `${def.name}, ${branchName(target.branch)}: ${checks[0]?.message ?? "flagged"}`, channel: "In-app", link: "/modules/approvals", task: { kind: "data", id: target.id } });
       toast.warning("Submitted with a flag", { description: checks[0]?.message ?? "" });
     } else {
       toast.success("Submitted to the checker", { description: "AI-read values are never approved automatically." });

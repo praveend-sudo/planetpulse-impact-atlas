@@ -2179,6 +2179,74 @@ export type Database = {
           },
         ]
       }
+      task_reminders: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string
+          org_id: string
+          read_at: string | null
+          recipient_id: string | null
+          remind_on: string
+          status: string
+          task_id: string
+          task_kind: Database["public"]["Enums"]["task_kind"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          org_id: string
+          read_at?: string | null
+          recipient_id?: string | null
+          remind_on: string
+          status?: string
+          task_id: string
+          task_kind: Database["public"]["Enums"]["task_kind"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          org_id?: string
+          read_at?: string | null
+          recipient_id?: string | null
+          remind_on?: string
+          status?: string
+          task_id?: string
+          task_kind?: Database["public"]["Enums"]["task_kind"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_reminders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_reminders_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_reminders_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       taxonomy_categories: {
         Row: {
           code: string

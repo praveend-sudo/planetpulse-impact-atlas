@@ -89,3 +89,16 @@ export function riskCategory(yesCount: number, exclusionHit: boolean): "A" | "B"
   if (yesCount >= 2) return "B";
   return "C";
 }
+
+/** A reminder shows as a notification from its date onwards, unless it was cancelled. */
+export const reminderDue = (r: { on: string; status: "scheduled" | "cancelled" }, today: string) => r.status === "scheduled" && r.on <= today;
+/** Reminders can be set for today or a later day, never the past. */
+export const canRemindOn = (on: string, today: string) => /^\d{4}-\d{2}-\d{2}$/.test(on) && on >= today;
+
+export type TaskHealth = "done" | "late" | "due_soon" | "on_track";
+/** Monitoring state of a task: late once the due date has passed, due soon within 7 days. */
+export function taskHealth(daysUntilDue: number, done: boolean): TaskHealth {
+  if (done) return "done";
+  if (daysUntilDue < 0) return "late";
+  return daysUntilDue <= 7 ? "due_soon" : "on_track";
+}

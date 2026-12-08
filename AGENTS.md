@@ -42,3 +42,5 @@ use the editor.
 - Colours come from tokens in `src/styles.css`; charts use `var(--token)`. Why: the design system is fixed by the client.
 - Shared page furniture (Panel, PageHeader, StatusChip, Gauge, Ring, charts) lives in `src/components/pp.tsx` and `src/components/charts.tsx`.
 - The user's build script is `docs/planetpulse-build-script.md`; later steps follow it in order.
+- Reminders live in `task_reminders` and are never turned into alert rows: a reminder whose date has arrived is merged into `alerts` by the store (`reminderDue` in rules.ts). Why: no scheduled job is needed and the read state stays on the reminder.
+- Opening a notification or a work task is URL state (`/notifications?alert=<id>`, `/modules/tasks?task=<ref>`). Why: the bell, the notification centre and links from other pages all open the same details.

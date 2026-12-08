@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   canFinalise,
+  canRemindOn,
   canSubmitExtraction,
   escalationLevel,
   fieldStatus,
+  reminderDue,
   reportCompleteness,
+  taskHealth,
   tco2e,
   validateValue,
 } from "@/lib/rules";
@@ -63,5 +66,28 @@ describe("report finalisation", () => {
     expect(canFinalise(["approved", "checked"])).toBe(false);
     expect(canFinalise(["approved", "published"])).toBe(true);
     expect(reportCompleteness(["approved", "checked", "received", "approved"])).toBe(50);
+  });
+});
+
+describe("task reminders and monitoring", () => {
+  it("shows a reminder from its date onwards, not before", () => {
+    expect(reminderDue({ on: "2027-01-20", status: "scheduled" }, "2027-01-19")).toBe(false);
+    expect(reminderDue({ on: "2027-01-20", status: "scheduled" }, "2027-01-20")).toBe(true);
+    expect(reminderDue({ on: "2027-01-20", status: "scheduled" }, "2027-01-25")).toBe(true);
+  });
+  it("never shows a cancelled reminder", () => {
+    expect(reminderDue({ on: "2027-01-10", status: "cancelled" }, "2027-01-18")).toBe(false);
+  });
+  it("allows a reminder for today or later, not the past", () => {
+    expect(canRemindOn("2027-01-18", "2027-01-18")).toBe(true);
+    expect(canRemindOn("2027-01-17", "2027-01-18")).toBe(false);
+    expect(canRemindOn("", "2027-01-18")).toBe(false);
+  });
+  it("monitors a task as late, due soon, on track or done", () => {
+    expect(taskHealth(-1, false)).toBe("late");
+    expect(taskHealth(0, false)).toBe("due_soon");
+    expect(taskHealth(7, false)).toBe("due_soon");
+    expect(taskHealth(8, false)).toBe("on_track");
+    expect(taskHealth(-10, true)).toBe("done");
   });
 });

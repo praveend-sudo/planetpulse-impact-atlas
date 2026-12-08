@@ -2,7 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, TablesUpdate } from "@/integrations/supabase/types";
 
-import type { Alert, AuditAction, CalEvent, DataTask, Loan, ReportId, ReportStatus, Segment, WorkTask } from "./reference";
+import type { Alert, AuditAction, CalEvent, DataTask, Loan, Reminder, ReportId, ReportStatus, Segment, WorkTask } from "./reference";
 import type { Snapshot } from "./snapshot";
 
 export type SaveContext = {
@@ -79,8 +79,21 @@ export const createWorkTask = (c: SaveContext, w: WorkTask) =>
 export const markAlertsRead = (c: SaveContext, ids: string[]) =>
   ids.length ? check(supabase.from("alerts").update({ read_at: c.now() }).in("id", ids)) : Promise.resolve();
 
-export const createAlert = (c: SaveContext, a: Alert) =>
-  check(supabase.from("alerts").insert({ id: a.id, org_id: c.orgId, type: a.type, message: a.message, channel: a.channel, link: a.link, recipient_id: c.me, created_at: c.now() }));
+export const createAlert = (c: SaveContext, a: Alert & { type: Database["public"]["Enums"]["alert_type"] }, taskUid: string | null) =>
+  check(supabase.from("alerts").insert({
+    id: a.id, org_id: c.orgId, type: a.type, message: a.message, channel: a.channel, link: a.link, task_id: taskUid, recipient_id: c.me, created_at: c.now(),
+  }));
+
+export const createReminder = (c: SaveContext, r: Reminder) =>
+  check(supabase.from("task_reminders").insert({
+    id: r.id, org_id: c.orgId, task_kind: r.task.kind, task_id: r.taskUid, remind_on: r.on, recipient_id: orNull(r.to), note: r.note, created_by: c.me, created_at: c.now(),
+  }));
+
+/** Reminders are never deleted: a cancelled one stays on record. */
+export const cancelReminder = (id: string) => check(supabase.from("task_reminders").update({ status: "cancelled" }).eq("id", id));
+
+export const markRemindersRead = (c: SaveContext, ids: string[]) =>
+  ids.length ? check(supabase.from("task_reminders").update({ read_at: c.now() }).in("id", ids)) : Promise.resolve();
 
 export const tagLoan = (c: SaveContext, l: Loan) =>
   check(supabase.from("loan_tags").insert({
