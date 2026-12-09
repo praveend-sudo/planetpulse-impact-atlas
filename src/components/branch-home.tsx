@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useData } from "@/lib/data";
 import { fmtDate, num } from "@/lib/format";
 import type { DataTask } from "@/lib/reference";
-import { awaitsApproval, awaitsBranchHead, canDecideForBranch, canEditEntered, isApproved, isOpen, readNumber, validateValue, variancePct } from "@/lib/rules";
+import { awaitsApproval, awaitsBranchHead, awaitsHeadOffice, canDecideForBranch, canEditEntered, isApproved, isOpen, readNumber, validateValue, variancePct } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 function useBranch() {
@@ -113,6 +113,7 @@ export function BranchHeadHome() {
   const { me, role, patchTask } = useApp();
   const { name, open, waiting: sent, approved } = useBranch();
   const waiting = sent.filter(awaitsBranchHead);
+  const withHeadOffice = sent.filter(awaitsHeadOffice);
   const [declining, setDeclining] = useState<DataTask | null>(null);
   const [reason, setReason] = useState("");
   const approve = (t: DataTask) => {
@@ -123,11 +124,11 @@ export function BranchHeadHome() {
     <>
       <PageHeader title={name} subtitle={`Welcome, ${me.name}. Approve or decline the figures entered for your branch. Approved figures go to head office for the final check.`} />
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
-        <Stat label="Waiting for you" value={waiting.length} hint="Entered, not yet approved" tone={waiting.length > 0 ? "warn" : "good"} />
-        <Stat label="With head office" value={sent.length - waiting.length} hint="Approved by you, final check pending" tone="info" />
+        <Stat label="Waiting for review" value={waiting.length} hint="Entered, not yet approved" tone={waiting.length > 0 ? "warn" : "good"} />
+        <Stat label="With head office" value={withHeadOffice.length} hint="Branch-approved, final check pending" tone="info" />
         <Stat label="Fully approved" value={approved.length} hint="Done" tone="good" />
       </div>
-      <Panel title={`To approve (${waiting.length})`}>
+      <Panel title={`Waiting for review (${waiting.length})`}>
         {waiting.length === 0 ? (
           <EmptyState title="Nothing to approve" hint="Figures appear here as soon as your branch enters them." />
         ) : (
@@ -162,6 +163,32 @@ export function BranchHeadHome() {
           </ul>
         )}
       </Panel>
+      {[
+        { title: "With head office", items: withHeadOffice, empty: "No figures are waiting for the head office check.", tone: "info" as const },
+        { title: "Fully approved", items: approved, empty: "No figures have completed the final head office check yet.", tone: "good" as const },
+      ].map(({ title, items, empty, tone }) => (
+        <Panel key={title} title={`${title} (${items.length})`} className="mt-5">
+          {items.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{empty}</p>
+          ) : (
+            <ul className="divide-y divide-border text-sm">
+              {items.map((t) => (
+                <li key={t.id} className="grid gap-2 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{kpi(t.kpi).name} <span className="font-normal text-muted-foreground">· {t.period}</span></p>
+                    <p className="mt-1 text-xs text-muted-foreground">Entered by {t.enteredBy ?? "unknown"} · due {fmtDate(t.due)}</p>
+                    {t.branchApprovedBy ? <p className="mt-1 text-xs text-muted-foreground">Branch-approved by {t.branchApprovedBy}</p> : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">{num(t.value ?? 0, 1)} {kpi(t.kpi).unit}</span>
+                    <Chip tone={tone}>{title}</Chip>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      ))}
       {open.length > 0 ? (
         <Panel title={`Still to be entered (${open.length})`} className="mt-5">
           <ul className="divide-y divide-border text-sm">
