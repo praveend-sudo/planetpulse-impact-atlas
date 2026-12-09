@@ -2610,6 +2610,8 @@ export type Database = {
         | "board_viewer"
         | "auditor"
         | "data_entry"
+        | "branch_entry"
+        | "branch_head"
       calc_type: "input" | "calculated"
       connector_method: "rest_api" | "scheduled_file"
       emission_scope: "scope1" | "scope2" | "scope3"
@@ -2791,6 +2793,8 @@ export const Constants = {
         "board_viewer",
         "auditor",
         "data_entry",
+        "branch_entry",
+        "branch_head",
       ],
       calc_type: ["input", "calculated"],
       connector_method: ["rest_api", "scheduled_file"],

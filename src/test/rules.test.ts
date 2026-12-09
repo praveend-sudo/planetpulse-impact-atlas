@@ -4,6 +4,8 @@ import {
   canFinalise,
   canManageTargets,
   canOpenPage,
+  canDecideForBranch,
+  inBranchScope,
   inEntryScope,
   ocrFileError,
   readNumber,
@@ -128,6 +130,27 @@ describe("task reminders and monitoring", () => {
     expect(inEntryScope({ dept: "Human Resources" }, hr)).toBe(true);
     expect(inEntryScope({ dept: "Credit" }, hr)).toBe(false);
     expect(inEntryScope({ dept: "" }, { dept: "" })).toBe(false);
+  });
+
+  it("keeps a branch user to the data of their own branch", () => {
+    expect(inBranchScope({ branch: "CP01" }, { branch: "CP01" })).toBe(true);
+    expect(inBranchScope({ branch: "SP01" }, { branch: "CP01" })).toBe(false);
+    expect(inBranchScope({ branch: null }, { branch: null })).toBe(false);
+    expect(canOpenPage("branch_entry", "/")).toBe(true);
+    expect(canOpenPage("branch_head", "/reports")).toBe(false);
+    expect(canOpenPage("branch_entry", "/modules/approvals")).toBe(false);
+  });
+
+  it("lets only the branch head approve or decline data entered for their own branch", () => {
+    const head = { branch: "CP01", name: "Head" };
+    const sent = { branch: "CP01", status: "submitted" as const, enteredBy: "Officer" };
+    expect(canDecideForBranch("branch_head", head, sent)).toBe(true);
+    expect(canDecideForBranch("branch_head", head, { ...sent, status: "checked" })).toBe(true);
+    expect(canDecideForBranch("branch_entry", head, sent)).toBe(false);
+    expect(canDecideForBranch("branch_head", head, { ...sent, branch: "SP01" })).toBe(false);
+    expect(canDecideForBranch("branch_head", head, { ...sent, status: "in_progress" })).toBe(false);
+    expect(canDecideForBranch("branch_head", head, { ...sent, status: "approved" })).toBe(false);
+    expect(canDecideForBranch("branch_head", head, { ...sent, enteredBy: "Head" })).toBe(false);
   });
 
   it("gives a data entry user only data entry pages", () => {

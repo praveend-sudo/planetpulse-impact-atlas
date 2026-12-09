@@ -9,12 +9,13 @@ import { Input } from "@/components/ui/input";
 import { useData } from "@/lib/data";
 import { fmtDate, num } from "@/lib/format";
 import type { DataTask } from "@/lib/reference";
-import { isOpen, readNumber, validateValue } from "@/lib/rules";
+import { isBranchRole, isOpen, readNumber, validateValue } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 function Row({ t }: { t: DataTask }) {
   const { branchName, kpi } = useData();
-  const { patchTask, addAlert, me } = useApp();
+  const { patchTask, addAlert, me, role } = useApp();
+  const approver = isBranchRole(role) ? "branch head" : "checker";
   const def = kpi(t.kpi);
   const [raw, setRaw] = useState("");
   const value = raw.trim() === "" ? null : readNumber(raw);
@@ -35,9 +36,9 @@ function Row({ t }: { t: DataTask }) {
     );
     if (flagged) {
       addAlert({ type: "outlier", message: `${def.name}, ${where}: ${checks[0]?.message ?? "outside limits"}`, channel: "In-app", link: "/modules/approvals", task: { kind: "data", id: t.id } });
-      toast.warning(`${t.id} submitted with a flag`, { description: "The checker will see that this value is outside the usual limits." });
+      toast.warning(`${t.id} submitted with a flag`, { description: `The ${approver} will see that this value is outside the usual limits.` });
     } else {
-      toast.success(`${t.id} submitted to the checker`);
+      toast.success(`${t.id} sent to the ${approver}`);
     }
   };
   return (
@@ -48,7 +49,7 @@ function Row({ t }: { t: DataTask }) {
           {t.id} · {t.period} · due {fmtDate(t.due)}{t.hasPrev ? ` · last period ${num(t.prev, 1)} ${def.unit}` : ""} <OverdueChip due={t.due} status={t.status} />
         </p>
         {t.rejection ? <p className="mt-0.5 text-xs text-rate-red">Sent back: {t.rejection}</p> : null}
-        {checks[0] ? <p className="mt-0.5 text-xs font-medium text-rust">{checks[0].message} You can still submit, and the checker will be told.</p> : null}
+        {checks[0] ? <p className="mt-0.5 text-xs font-medium text-rust">{checks[0].message} You can still submit, and the {approver} will be told.</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -66,16 +67,17 @@ function Row({ t }: { t: DataTask }) {
 }
 
 /** Every open data request of the user as one simple list: type the number and submit. */
-export function QuickEntry() {
-  const { tasks } = useApp();
+export function QuickEntry({ title = "Quick entry" }: { title?: string }) {
+  const { tasks, role } = useApp();
+  const branch = isBranchRole(role);
   const open = tasks.filter((t) => isOpen(t.status)).sort((a, b) => a.due.localeCompare(b.due));
   return (
-    <Panel title={`Quick entry (${open.length})`} className="mb-5">
+    <Panel title={`${title} (${open.length})`} className="mb-5">
       {open.length === 0 ? (
-        <EmptyState title="Nothing to enter" hint="Every data request of your department has a value. New requests appear here when the next period opens." />
+        <EmptyState title="Nothing to enter" hint={branch ? "Every data request of your branch has a value. New requests appear here when the next period opens." : "Every data request of your department has a value. New requests appear here when the next period opens."} />
       ) : (
         <>
-          <p className="mb-1 text-sm text-muted-foreground">Type the figure and press Submit. It goes to the checker, who approves it. To read the figure from a bill or report instead, use the scan button.</p>
+          <p className="mb-1 text-sm text-muted-foreground">Type the figure and press Submit. It goes to the {branch ? "branch head" : "checker"}, who approves it. To read the figure from a bill or report instead, use the scan button.</p>
           <ul className="divide-y divide-border">{open.map((t) => <Row key={t.id} t={t} />)}</ul>
         </>
       )}

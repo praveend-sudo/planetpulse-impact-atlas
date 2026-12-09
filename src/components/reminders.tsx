@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useData } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import type { TaskRef } from "@/lib/reference";
-import { canRemindOn, reminderDue } from "@/lib/rules";
+import { canRemindOn, isLimited, reminderDue } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 export const shiftDay = (iso: string, days: number) => format(addDays(parseISO(iso), days), "yyyy-MM-dd");
@@ -20,7 +20,7 @@ export const shiftDay = (iso: string, days: number) => format(addDays(parseISO(i
 export function ReminderBox({ task, owner, due }: { task: TaskRef; owner: string; due: string }) {
   const { USERS, user, DEMO_TODAY } = useData();
   const { reminders, addReminder, cancelReminder, readOnly, role, me } = useApp();
-  const selfOnly = role === "data_entry";
+  const selfOnly = isLimited(role);
   const dayBefore = shiftDay(due, -1);
   const [on, setOn] = useState(dayBefore >= DEMO_TODAY ? dayBefore : DEMO_TODAY);
   const [picked, setTo] = useState(owner);

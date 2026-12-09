@@ -12,6 +12,8 @@ export type Role =
   | "segment_owner"
   | "data_owner"
   | "data_entry"
+  | "branch_entry"
+  | "branch_head"
   | "checker"
   | "credit_officer"
   | "board_viewer"
@@ -21,6 +23,8 @@ export const ROLE_LABEL: Record<Role, string> = {
   segment_owner: "Segment Owner",
   data_owner: "Data Owner",
   data_entry: "Data Entry",
+  branch_entry: "Branch Data Entry",
+  branch_head: "Branch Head",
   checker: "Checker",
   credit_officer: "Credit Officer",
   board_viewer: "Board Viewer",
@@ -31,7 +35,8 @@ export const READ_ONLY_ROLES: Role[] = ["board_viewer", "auditor"];
 
 export type Branch = { code: string; name: string; region: string; weight: number; completion: number };
 
-export type User = { id: string; name: string; title: string; dept: string; email: string };
+/** branch is the code of the branch a branch user belongs to; null for head office users. */
+export type User = { id: string; name: string; title: string; dept: string; branch: string | null; email: string };
 
 export const initials = (name: string) =>
   name

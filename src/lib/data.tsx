@@ -24,7 +24,7 @@ const NO_KPI: Kpi = {
   code: "", name: "Unknown KPI", pillar: "E", unit: "", frequency: "quarterly", refs: [], frameworks: [], where: "", why: null, example: null,
   ownerRole: "", min: 0, max: Number.MAX_SAFE_INTEGER, latest: 0, prev: 0, threshold: 25, calc: "Input", higherIsBetter: null,
 };
-const NO_USER: User = { id: "", name: "Unassigned", title: "", dept: "", email: "" };
+const NO_USER: User = { id: "", name: "Unassigned", title: "", dept: "", branch: null, email: "" };
 
 export function withHelpers(s: Snapshot): Data {
   const kpis = new Map(s.KPIS.map((k) => [k.code, k]));

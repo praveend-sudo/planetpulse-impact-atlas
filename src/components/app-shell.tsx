@@ -16,7 +16,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { useData } from "@/lib/data";
 import { ALERT_LABEL, ROLE_LABEL, initials, type Role } from "@/lib/reference";
 import { fmtDate } from "@/lib/format";
-import { canOpenPage } from "@/lib/rules";
+import { canOpenPage, isBranchRole, isLimited } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -40,9 +40,22 @@ const ENTRY_NAV = [
   { to: "/profile", label: "Profile", icon: UserCircle, exact: false },
 ] as const;
 
+/** Branch users get the shortest menu: their branch page, notifications and profile. */
+const BRANCH_ENTRY_NAV = [
+  { to: "/", label: "My branch", icon: LayoutDashboard, exact: true },
+  { to: "/modules/extraction", label: "Scan document", icon: ScanLine, exact: false },
+  { to: "/notifications", label: "Notifications", icon: Bell, exact: false },
+  { to: "/profile", label: "Profile", icon: UserCircle, exact: false },
+] as const;
+const BRANCH_HEAD_NAV = [
+  { to: "/", label: "Approve data", icon: ClipboardList, exact: true },
+  { to: "/notifications", label: "Notifications", icon: Bell, exact: false },
+  { to: "/profile", label: "Profile", icon: UserCircle, exact: false },
+] as const;
+
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   const { role } = useApp();
-  const nav = role === "data_entry" ? ENTRY_NAV : NAV;
+  const nav = role === "data_entry" ? ENTRY_NAV : role === "branch_entry" ? BRANCH_ENTRY_NAV : role === "branch_head" ? BRANCH_HEAD_NAV : NAV;
   return (
     <div className="flex h-full flex-col bg-linear-to-b from-sidebar-from to-sidebar-to px-3 py-5 text-sidebar-foreground">
       <Link to="/" className="mb-7 flex items-center gap-2 px-2" {...(onNavigate ? { onClick: onNavigate } : {})}>
@@ -81,7 +94,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
 function GlobalSearch() {
   const { KPIS, REPORTS, branchName, kpi } = useData();
   const { tasks, role } = useApp();
-  const tasksOnly = role === "data_entry";
+  const tasksOnly = isLimited(role);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const term = q.trim().toLowerCase();
@@ -194,7 +207,8 @@ function Notifications() {
 }
 
 function RoleSwitcher() {
-  const { role, setRole, me, entryUsers, setEntryUser } = useApp();
+  const { BRANCHES } = useData();
+  const { role, setRole, me, entryUsers, setEntryUser, setBranch } = useApp();
   const navigate = useNavigate();
   return (
     <DropdownMenu>
@@ -247,6 +261,26 @@ function RoleSwitcher() {
             </DropdownMenuRadioGroup>
           </>
         ) : null}
+        {isBranchRole(role) ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Branch</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={me.branch ?? ""}
+              onValueChange={(code) => {
+                setBranch(code);
+                toast.success(`Now viewing ${BRANCHES.find((b) => b.code === code)?.name ?? code} branch`);
+                void navigate({ to: "/" });
+              }}
+            >
+              {BRANCHES.map((b) => (
+                <DropdownMenuRadioItem key={b.code} value={b.code}>
+                  {b.name}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -279,7 +313,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <GlobalSearch />
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             <Notifications />
-            {role === "data_entry" ? null : (
+            {isLimited(role) ? null : (
               <Button asChild variant="ghost" size="icon" className="rounded-full" aria-label="Settings">
                 <Link to="/modules/setup">
                   <Settings className="size-5" />
@@ -296,8 +330,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="mx-auto w-full max-w-[1500px] px-4 py-6 lg:px-8">
           {allowed ? children : (
             <div className="mx-auto max-w-xl pt-10">
-              <EmptyState title="This page is not part of data entry" hint="As a data entry user you can open your dashboard, your department's data requests, your notifications and your profile." />
-              <p className="mt-4 text-center"><Button asChild><Link to="/">Back to my dashboard</Link></Button></p>
+              <EmptyState title={isBranchRole(role) ? "This page is not part of your branch view" : "This page is not part of data entry"} hint={isBranchRole(role) ? "As a branch user you can open your branch page, your notifications and your profile." : "As a data entry user you can open your dashboard, your department's data requests, your notifications and your profile."} />
+              <p className="mt-4 text-center"><Button asChild><Link to="/">{isBranchRole(role) ? "Back to my branch" : "Back to my dashboard"}</Link></Button></p>
             </div>
           )}
         </main>

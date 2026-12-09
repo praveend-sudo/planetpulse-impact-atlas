@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { snapshotQuery, useData, type Data } from "./data";
 import * as db from "./persist";
-import { canManageTargets, inEntryScope, reminderDue, targetOnTrack } from "./rules";
+import { canManageTargets, inBranchScope, inEntryScope, isBranchRole, isLimited, reminderDue, targetOnTrack } from "./rules";
 import {
   READ_ONLY_ROLES,
   type Alert, type AuditAction, type AuditEntry, type CalEvent, type DataTask, type Loan, type ReportId,
@@ -16,6 +16,8 @@ type State = {
   role: Role;
   /** Which department's data entry user is shown while the Data Entry role is chosen. */
   entryUser: string | null;
+  /** Which branch is shown while a branch role is chosen (branch code). */
+  branch: string | null;
   tasks: DataTask[];
   workTasks: WorkTask[];
   alerts: Alert[];
@@ -38,6 +40,7 @@ type Ctx = State & {
   /** The data entry users, one per department. */
   entryUsers: User[];
   setEntryUser: (id: string) => void;
+  setBranch: (code: string) => void;
   patchTask: (id: string, patch: Partial<DataTask>, action: AuditAction, detail: string) => void;
   patchWorkTask: (id: string, patch: Partial<WorkTask>) => void;
   /** Creates a work task, with an optional first reminder. */
@@ -67,9 +70,10 @@ export type NewReminder = { on: string; to: string; note: string };
 
 const AppContext = createContext<Ctx | null>(null);
 
-const fromData = (d: Data, role: Role, entryUser: string | null): State => ({
+const fromData = (d: Data, role: Role, entryUser: string | null, branch: string | null): State => ({
   role,
   entryUser,
+  branch,
   tasks: d.DATA_TASKS,
   workTasks: d.WORK_TASKS,
   alerts: d.ALERTS,
@@ -97,14 +101,19 @@ export function nowFor(demoDate: string | null, timezone: string): string {
 export function AppProvider({ children }: { children: ReactNode }) {
   const data = useData();
   const queryClient = useQueryClient();
-  const [s, setS] = useState<State>(() => fromData(data, "esg_head", null));
-  const me = data.user(s.role === "data_entry" ? s.entryUser ?? data.DATA_ENTRY_USERS[0] ?? null : data.ROLE_USER[s.role]);
+  const [s, setS] = useState<State>(() => fromData(data, "esg_head", null, null));
+  const branchPeople = s.role === "branch_head" ? data.BRANCH_HEADS : data.BRANCH_ENTRY_USERS;
+  const me = data.user(
+    s.role === "data_entry" ? s.entryUser ?? data.DATA_ENTRY_USERS[0] ?? null
+      : isBranchRole(s.role) ? branchPeople.find((id) => data.user(id).branch === s.branch) ?? branchPeople[0] ?? null
+        : data.ROLE_USER[s.role],
+  );
 
   // When fresh data arrives from the database it replaces the working copy; the chosen demo role stays.
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    setS((p) => fromData(data, p.role, p.entryUser));
+    setS((p) => fromData(data, p.role, p.entryUser, p.branch));
   }, [data]);
 
   const pending = useRef(0);
@@ -148,8 +157,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       link: r.task.kind === "work" ? "/modules/tasks" : "/modules/data-collection", task: r.task, note: r.note || null, from: r.by || null,
     }));
     // A data entry user sees only their department's data requests and what concerns them personally.
-    const scoped = s.role === "data_entry";
-    const tasks = scoped ? s.tasks.filter((t) => inEntryScope(t, me)) : s.tasks;
+    // A branch user sees only the data requests of their own branch.
+    const scoped = isLimited(s.role);
+    const tasks = !scoped ? s.tasks : s.tasks.filter((t) => (isBranchRole(s.role) ? inBranchScope(t, me) : inEntryScope(t, me)));
     const workTasks = scoped ? s.workTasks.filter((w) => w.owner === me.id || w.delegatedTo === me.id) : s.workTasks;
     const reminders = scoped ? s.reminders.filter((r) => r.to === me.id || r.by === me.id) : s.reminders;
     const concernsMe = (a: Alert) =>
@@ -165,6 +175,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       alerts,
       entryUsers: data.DATA_ENTRY_USERS.map((id) => data.user(id)),
       setEntryUser: (entryUser) => setS((p) => ({ ...p, entryUser })),
+      setBranch: (branch) => setS((p) => ({ ...p, branch })),
       taskTitle,
       me,
       readOnly: READ_ONLY_ROLES.includes(s.role),

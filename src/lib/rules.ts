@@ -1,5 +1,5 @@
 // Business rules shared by every capture route (form, Excel, AI extraction, API).
-import type { Role, Target, TaskStatus } from "./reference";
+import type { DataTask, Role, Target, TaskStatus, User } from "./reference";
 
 export type Check = { rule: "missing" | "range" | "variance" | "period" | "unit"; message: string };
 
@@ -108,8 +108,16 @@ export const inEntryScope = (task: { dept: string }, user: { dept: string }) => 
 
 /** The only pages a data entry user can open: their dashboard, data entry, notifications and profile. */
 export const DATA_ENTRY_PAGES = ["/", "/modules/data-collection", "/modules/extraction", "/notifications", "/profile"] as const;
+/** Roles that only see their own department's or branch's items and a short menu. */
+export const isLimited = (role: Role) => role === "data_entry" || role === "branch_entry" || role === "branch_head";
+export const isBranchRole = (role: Role) => role === "branch_entry" || role === "branch_head";
+/** A branch user works only on the data requests of their own branch. */
+export const inBranchScope = (task: { branch: string | null }, user: { branch: string | null }) => user.branch !== null && task.branch === user.branch;
+/** A branch head approves or declines a submitted value of their own branch, never one they entered themselves. */
+export const canDecideForBranch = (role: Role, user: Pick<User, "branch" | "name">, task: Pick<DataTask, "branch" | "status" | "enteredBy">) =>
+  role === "branch_head" && inBranchScope(task, user) && awaitsApproval(task.status) && task.enteredBy !== user.name;
 export const canOpenPage = (role: Role, path: string) =>
-  role !== "data_entry" || DATA_ENTRY_PAGES.some((p) => path === p || (p !== "/" && path.startsWith(`${p}/`)));
+  !isLimited(role) || DATA_ENTRY_PAGES.some((p) => path === p || (p !== "/" && path.startsWith(`${p}/`)));
 
 /** Only the ESG Head manages targets; every other role can view them. */
 export const canManageTargets = (role: Role) => role === "esg_head";
