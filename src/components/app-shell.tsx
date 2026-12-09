@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
-  Bell, Boxes, ClipboardList, FileText, Globe2, Landmark, LayoutDashboard, Leaf, LogOut, Menu, ScanLine, Search, Settings, Target, UserCircle, Users,
+  Bell, Boxes, ClipboardCheck, ClipboardList, FileText, Globe2, Landmark, LayoutDashboard, Leaf, LogOut, Menu, ScanLine, Search, Settings, Target, UserCircle, Users,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -16,7 +16,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { useData } from "@/lib/data";
 import { ALERT_LABEL, ROLE_LABEL, initials, type Role } from "@/lib/reference";
 import { fmtDate } from "@/lib/format";
-import { canOpenPage, isBranchRole, isLimited } from "@/lib/rules";
+import { canEnterData, canOpenPage, isBranchRole, isLimited } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -43,19 +43,26 @@ const ENTRY_NAV = [
 /** Branch users get the shortest menu: their branch page, notifications and profile. */
 const BRANCH_ENTRY_NAV = [
   { to: "/", label: "My branch", icon: LayoutDashboard, exact: true },
+  { to: "/modules/data-collection", label: "Data entry", icon: ClipboardList, exact: false },
   { to: "/modules/extraction", label: "Scan document", icon: ScanLine, exact: false },
   { to: "/notifications", label: "Notifications", icon: Bell, exact: false },
   { to: "/profile", label: "Profile", icon: UserCircle, exact: false },
 ] as const;
 const BRANCH_HEAD_NAV = [
-  { to: "/", label: "Approve data", icon: ClipboardList, exact: true },
+  { to: "/", label: "Approvals", icon: ClipboardCheck, exact: true },
   { to: "/notifications", label: "Notifications", icon: Bell, exact: false },
   { to: "/profile", label: "Profile", icon: UserCircle, exact: false },
 ] as const;
 
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   const { role } = useApp();
-  const nav = role === "data_entry" ? ENTRY_NAV : role === "branch_entry" ? BRANCH_ENTRY_NAV : role === "branch_head" ? BRANCH_HEAD_NAV : NAV;
+  const generalNav = [
+    NAV[0],
+    ...(canEnterData(role) ? [{ to: "/modules/data-collection", label: "Data entry", icon: ClipboardList, exact: false } as const] : []),
+    ...(["checker", "esg_head", "segment_owner"].includes(role) ? [{ to: "/modules/approvals", label: "Approvals", icon: ClipboardCheck, exact: false } as const] : []),
+    ...NAV.slice(1),
+  ];
+  const nav = role === "data_entry" ? ENTRY_NAV : role === "branch_entry" ? BRANCH_ENTRY_NAV : role === "branch_head" ? BRANCH_HEAD_NAV : generalNav;
   return (
     <div className="flex h-full flex-col bg-linear-to-b from-sidebar-from to-sidebar-to px-3 py-5 text-sidebar-foreground">
       <Link to="/" className="mb-7 flex items-center gap-2 px-2" {...(onNavigate ? { onClick: onNavigate } : {})}>
@@ -64,12 +71,12 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         </span>
         <span className="text-xl font-extrabold tracking-tight">planetpulse</span>
       </Link>
-      <nav className="flex flex-1 flex-col gap-1" aria-label="Main">
+      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto" aria-label="Main">
         {nav.map((n) => (
           <Link
             key={n.to}
             to={n.to}
-            activeOptions={{ exact: n.exact }}
+            activeOptions={{ exact: n.to === "/modules" || n.exact }}
             {...(onNavigate ? { onClick: onNavigate } : {})}
             className="flex items-center gap-3 rounded-full px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/90 outline-hidden transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
             activeProps={{ className: "bg-sidebar-primary !text-sidebar-primary-foreground hover:bg-sidebar-primary" }}
