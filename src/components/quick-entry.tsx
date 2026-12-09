@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useData } from "@/lib/data";
 import { fmtDate, num } from "@/lib/format";
 import type { DataTask } from "@/lib/reference";
-import { isBranchRole, isOpen, readNumber, validateValue } from "@/lib/rules";
+import { canEnterTask, isBranchRole, isOpen, readNumber, validateValue } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 function Row({ t }: { t: DataTask }) {
@@ -68,9 +68,9 @@ function Row({ t }: { t: DataTask }) {
 
 /** Every open data request of the user as one simple list: type the number and submit. */
 export function QuickEntry({ title = "Quick entry" }: { title?: string }) {
-  const { tasks, role } = useApp();
+  const { tasks, role, me } = useApp();
   const branch = isBranchRole(role);
-  const open = tasks.filter((t) => isOpen(t.status)).sort((a, b) => a.due.localeCompare(b.due));
+  const open = tasks.filter((t) => (isOpen(t.status) || t.status === "extracted") && canEnterTask(role, me, t)).sort((a, b) => a.due.localeCompare(b.due));
   return (
     <Panel title={`${title} (${open.length})`} className="mb-5">
       {open.length === 0 ? (

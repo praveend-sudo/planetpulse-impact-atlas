@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { CircleAlert, CircleCheck, FileText } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -11,7 +11,7 @@ import { useData } from "@/lib/data";
 import { SOURCE_LABEL, type DataTask, type Kpi } from "@/lib/reference";
 import { fmtDate, num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
-import { awaitsHeadOffice, validateValue, variancePct } from "@/lib/rules";
+import { awaitsApproval, awaitsHeadOffice, canDecideAtHeadOffice, isApproved, validateValue, variancePct } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/modules/approvals")({
@@ -33,10 +33,12 @@ function Approvals() {
   const [reason, setReason] = useState("");
   const [preview, setPreview] = useState<DataTask | null>(null);
   const canAct = role === "checker" || role === "esg_head" || role === "segment_owner";
-  const queue = tasks.filter((t) => awaitsHeadOffice(t) && (role !== "checker" || t.checker === me.id));
-  const clean = queue.filter((t) => t.status === "checked" && t.enteredBy !== me.name);
-  const approve = (t: DataTask) =>
-    patchTask(t.id, { status: "approved", approvedBy: me.name }, "approved", `${num(t.value ?? 0, 1)} ${kpi(t.kpi).unit} approved`);
+  const records = tasks.filter((t) => role !== "checker" || t.checker === me.id);
+  const queue = records.filter(awaitsHeadOffice);
+  const clean = queue.filter((t) => t.status === "checked" && canDecideAtHeadOffice(role, me, t));
+  const approve = (t: DataTask) => {
+    if (canDecideAtHeadOffice(role, me, t)) patchTask(t.id, { status: "approved", approvedBy: me.name }, "approved", `${num(t.value ?? 0, 1)} ${kpi(t.kpi).unit} approved`);
+  };
   return (
     <>
       <PageHeader
@@ -55,10 +57,11 @@ function Approvals() {
         </Button>
       </PageHeader>
       {!canAct ? <p className="mb-4 rounded-lg bg-muted p-3 text-sm">Your role can view the inbox but not approve or reject values.</p> : null}
+      <h2 className="mb-3 text-lg font-extrabold">Waiting for review ({queue.length})</h2>
       {queue.length === 0 ? (
         <EmptyState title="Nothing to review" hint="When data owners submit values they appear here with last period's value and their evidence." />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4" aria-label="Waiting for review">
           {queue.map((t) => {
             const def = kpi(t.kpi);
             const checks = checksOf(t, kpi(t.kpi));
@@ -92,7 +95,7 @@ function Approvals() {
                     </button>
                     <div className="flex flex-wrap gap-2">
                       <Button disabled={!canAct || self} onClick={() => { approve(t); toast.success("Value approved"); }}>Approve</Button>
-                      <Button variant="outline" disabled={!canAct} onClick={() => { setReject(t); setReason(""); }}>Reject</Button>
+                      <Button variant="outline" disabled={!canDecideAtHeadOffice(role, me, t)} onClick={() => { setReject(t); setReason(""); }}>Reject</Button>
                       <Button variant="ghost" disabled={!canAct || t.evidenceRequested} onClick={() => { patchTask(t.id, { evidenceRequested: true }, "edited", "Checker asked for evidence"); toast("Evidence requested from the data owner"); }}>Request evidence</Button>
                     </div>
                     {self ? <p className="text-xs text-rust">You entered this value, so someone else must approve it.</p> : null}
@@ -103,6 +106,20 @@ function Approvals() {
           })}
         </div>
       )}
+
+      <div className="mt-5 space-y-5">
+        {[
+          { title: "Submitted for approval", items: records.filter((t) => awaitsApproval(t.status) && !awaitsHeadOffice(t)), hint: "Branch figures waiting for the branch head before your review." },
+          { title: "Fully approved data", items: records.filter((t) => isApproved(t.status)), hint: "Figures that completed the final check." },
+          { title: "Sent back", items: records.filter((t) => t.status === "rejected"), hint: "Figures returned for correction." },
+        ].map(({ title, items, hint }) => <Panel key={title} title={`${title} (${items.length})`}>
+          <p className="mb-2 text-sm text-muted-foreground">{hint}</p>
+          {items.length === 0 ? <p className="text-sm text-muted-foreground">No figures here yet.</p> : <ul className="max-h-[560px] divide-y divide-border overflow-y-auto text-sm">{items.map((t) => <li key={t.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="min-w-0"><Link to="/modules/data-collection/$taskId" params={{ taskId: t.id }} className="font-semibold hover:underline">{t.id} · {kpi(t.kpi).name}, {t.branch ? branchName(t.branch) : t.dept}</Link><p className="text-xs text-muted-foreground">{t.period} · Entered by {t.enteredBy ?? "Not entered yet"}{t.branchApprovedBy ? ` · Branch-approved by ${t.branchApprovedBy}` : ""}{t.approvedBy ? ` · Approved by ${t.approvedBy}` : ""}</p>{t.rejection ? <p className="text-rust">{t.rejection}</p> : null}</div>
+            <div className="flex items-center gap-2"><span className="font-semibold">{num(t.value ?? 0, 1)} {kpi(t.kpi).unit}</span><StatusChip status={t.status} /></div>
+          </li>)}</ul>}
+        </Panel>)}
+      </div>
 
       <Dialog open={reject !== null} onOpenChange={(o) => !o && setReject(null)}>
         <DialogContent>
@@ -117,7 +134,7 @@ function Approvals() {
               variant="destructive"
               disabled={reason.trim().length < 5}
               onClick={() => {
-                if (reject) patchTask(reject.id, { status: "rejected", rejection: reason.trim() }, "rejected", reason.trim());
+                if (reject && canDecideAtHeadOffice(role, me, reject)) patchTask(reject.id, { status: "rejected", rejection: reason.trim() }, "rejected", reason.trim());
                 setReject(null);
                 toast("Sent back to the data owner");
               }}

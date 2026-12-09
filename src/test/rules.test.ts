@@ -6,6 +6,8 @@ import {
   canOpenPage,
   canDecideForBranch,
   canEditEntered,
+  canEnterTask,
+  canDecideAtHeadOffice,
   awaitsBranchHead,
   awaitsHeadOffice,
   inBranchScope,
@@ -31,6 +33,31 @@ const base = {
 };
 
 describe("rule checks on submit", () => {
+  it("allows writable roles to enter and edit pending data, never approved data", () => {
+    const user = { id: "maker", name: "Maker", branch: "CP01", dept: "Credit" };
+    const task = { branch: "CP01", dept: "Credit", status: "checked" as const };
+    for (const role of ["esg_head", "segment_owner", "data_owner", "data_entry", "branch_entry", "checker", "credit_officer"] as const) {
+      expect(canEnterTask(role, user, { ...task, status: "received" })).toBe(true);
+      expect(canEditEntered(role, user, task)).toBe(true);
+      expect(canEditEntered(role, user, { ...task, status: "approved" })).toBe(false);
+      expect(canEnterTask(role, user, { ...task, status: "published" })).toBe(false);
+    }
+    for (const role of ["branch_head", "board_viewer", "auditor"] as const) expect(canEnterTask(role, user, task)).toBe(false);
+  });
+  it("keeps department and branch pending edits in scope", () => {
+    const user = { branch: "CP01", dept: "Credit" };
+    expect(canEditEntered("data_entry", user, { branch: null, dept: "HR", status: "submitted" })).toBe(false);
+    expect(canEditEntered("branch_entry", user, { branch: "SP01", dept: "Credit", status: "checked" })).toBe(false);
+  });
+  it("allows assigned head office approvers to decide only after the branch head, never on their own value", () => {
+    const user = { id: "checker", name: "Checker" };
+    const task = { branch: "CP01", branchApprovedBy: "Head", status: "checked" as const, checker: "checker", enteredBy: "Maker" };
+    expect(canDecideAtHeadOffice("checker", user, task)).toBe(true);
+    expect(canDecideAtHeadOffice("checker", user, { ...task, branchApprovedBy: null })).toBe(false);
+    expect(canDecideAtHeadOffice("checker", user, { ...task, checker: "other" })).toBe(false);
+    expect(canDecideAtHeadOffice("checker", user, { ...task, enteredBy: "Checker" })).toBe(false);
+    expect(canDecideAtHeadOffice("data_entry", user, task)).toBe(false);
+  });
   it("flags a missing value", () => {
     expect(validateValue({ ...base, value: null, prev: 3200 }).map((c) => c.rule)).toEqual(["missing"]);
   });

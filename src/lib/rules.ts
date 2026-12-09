@@ -121,9 +121,19 @@ export const awaitsHeadOffice = (t: Sent) => awaitsApproval(t.status) && !awaits
 /** A branch head approves or declines a submitted value of their own branch, never one they entered themselves. */
 export const canDecideForBranch = (role: Role, user: Pick<User, "branch" | "name">, task: Sent & Pick<DataTask, "enteredBy">) =>
   role === "branch_head" && inBranchScope(task, user) && awaitsBranchHead(task) && task.enteredBy !== user.name;
-/** A branch data entry user can correct a figure of their branch while it is still waiting for approval, never once it is approved. */
-export const canEditEntered = (role: Role, user: Pick<User, "branch">, task: Pick<DataTask, "branch" | "status">) =>
-  role === "branch_entry" && inBranchScope(task, user) && awaitsApproval(task.status);
+/** Existing writable roles can enter data; branch heads review rather than enter. */
+export const canEnterData = (role: Role) => !["board_viewer", "auditor", "branch_head"].includes(role);
+/** Preserve department and branch scope on every entry path. */
+export const canEnterTask = (role: Role, user: Pick<User, "branch"> & Partial<Pick<User, "dept">>, task: Pick<DataTask, "branch" | "status"> & Partial<Pick<DataTask, "dept">>) =>
+  canEnterData(role) && (role === "branch_entry" ? inBranchScope(task, user) : role === "data_entry" ? !!user.dept && task.dept === user.dept : true)
+  && (isOpen(task.status) || task.status === "extracted" || awaitsApproval(task.status));
+/** A pending edit creates a new version and restarts approval, never changes an approved figure. */
+export const canEditEntered = (role: Role, user: Pick<User, "branch"> & Partial<Pick<User, "dept">>, task: Pick<DataTask, "branch" | "status"> & Partial<Pick<DataTask, "dept">>) =>
+  awaitsApproval(task.status) && canEnterTask(role, user, task);
+/** Head office decisions preserve the assigned checker and maker-checker separation. */
+export const canDecideAtHeadOffice = (role: Role, user: Pick<User, "id" | "name">, task: Sent & Pick<DataTask, "checker" | "enteredBy">) =>
+  ["checker", "esg_head", "segment_owner"].includes(role) && awaitsHeadOffice(task)
+  && (role !== "checker" || task.checker === user.id) && task.enteredBy !== user.name;
 export const canOpenPage = (role: Role, path: string) =>
   !isLimited(role) || DATA_ENTRY_PAGES.some((p) => path === p || (p !== "/" && path.startsWith(`${p}/`)));
 

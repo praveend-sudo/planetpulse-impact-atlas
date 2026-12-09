@@ -14,7 +14,7 @@ import { snapshotQuery, useData } from "@/lib/data";
 import { SOURCE_LABEL, type DataTask } from "@/lib/reference";
 import { download, fmtDate, num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
-import { isOpen, validateValue, variancePct } from "@/lib/rules";
+import { awaitsApproval, canEnterTask, isOpen, validateValue, variancePct } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/modules/data-collection/$taskId")({
@@ -172,12 +172,12 @@ function ExcelUpload({ t }: { t: DataTask }) {
 function TaskDetail() {
   const { branchName, kpi } = useData();
   const { taskId } = Route.useParams();
-  const { tasks, readOnly } = useApp();
+  const { tasks, readOnly, role, me } = useApp();
   const t = tasks.find((x) => x.id === taskId);
   if (!t) return <EmptyState title="We could not find that task" hint="Go back to Data collection to see every task." />;
   const def = kpi(t.kpi);
   const where = t.branch ? `${branchName(t.branch)} branch` : t.dept;
-  const editable = isOpen(t.status) && !readOnly;
+  const editable = canEnterTask(role, me, t);
   const isApiKpi = t.source === "api";
   return (
     <>
@@ -196,7 +196,8 @@ function TaskDetail() {
       ) : null}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-5">
-          <Panel title={`Enter the value (${def.unit})`}>
+          <Panel title={`${awaitsApproval(t.status) ? "Edit the value" : "Enter the value"} (${def.unit})`}>
+            {editable && awaitsApproval(t.status) ? <p className="mb-4 text-sm text-muted-foreground">This figure is waiting for approval. Saving a change starts review again{t.branch ? " with the branch head" : " with the checker"}. The previous version stays on record.</p> : null}
             {editable ? (
               <Tabs defaultValue="manual">
                 <TabsList className="mb-4 h-auto flex-wrap">
@@ -221,7 +222,7 @@ function TaskDetail() {
               <div className="space-y-3">
                 <p className="text-4xl font-extrabold tabular-nums">{t.value === null ? "No value yet" : `${num(t.value, 1)} ${def.unit}`}</p>
                 <p className="text-sm text-muted-foreground">
-                  {readOnly && isOpen(t.status) ? "Your role can view this task but not enter values." : isApiKpi ? "This value came from a connector and is read-only." : "This value has been submitted and can no longer be edited by the owner."}
+                  {readOnly || !canEnterTask(role, me, { ...t, status: "received" }) ? "Your role can view this task but not enter values." : isApiKpi ? "This value came from a connector and is read-only." : "This value is approved and cannot be edited."}
                 </p>
               </div>
             )}

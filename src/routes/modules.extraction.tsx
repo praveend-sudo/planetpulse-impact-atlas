@@ -15,7 +15,7 @@ import { useData } from "@/lib/data";
 import { pageHead } from "@/lib/head";
 import { readDocumentFn } from "@/lib/ocr.functions";
 import { optionalStrings } from "@/lib/search";
-import { canSubmitExtraction, fieldStatus, isOpen, ocrFileError, readNumber, validateValue } from "@/lib/rules";
+import { canSubmitExtraction, fieldStatus, canEnterTask, ocrFileError, readNumber, validateValue } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/modules/extraction")({
@@ -37,7 +37,7 @@ function Extraction() {
   const { tasks, threshold, setThreshold, role, patchTask, addAlert, me, readOnly } = useApp();
   const [picked, setPicked] = useState<string | null>(null);
   const target = tasks.find((t) => t.id === (picked ?? task)) ?? (picked === null && !task ? tasks.find((t) => t.kpi === "E01" && t.branch === "CP01") : undefined);
-  const choices = tasks.filter((t) => isOpen(t.status) || t.id === target?.id).sort((x, y) => x.due.localeCompare(y.due));
+  const choices = tasks.filter((t) => canEnterTask(role, me, t)).sort((x, y) => x.due.localeCompare(y.due));
   const [doc, setDoc] = useState<{ name: string; url: string | null; sample: boolean; kind: string | null; summary: string | null } | null>(null);
   const [sampleReading, setSampleReading] = useState(false);
   const [fields, setFields] = useState<Field[]>([]);
@@ -96,7 +96,7 @@ function Extraction() {
   const ready = fields.length > 0 && canSubmitExtraction(fields, threshold);
 
   const submit = () => {
-    if (!target) return;
+    if (!target || !canEnterTask(role, me, target)) return;
     const def = kpi(target.kpi);
     const got = (k: Field["key"]) => (fields.find((f) => f.key === k)?.value ?? "").trim();
     const units = readNumber(got("value"));
@@ -224,7 +224,7 @@ function Extraction() {
                 <p className="mt-3 flex items-start gap-2 text-sm text-rust"><CircleAlert className="mt-0.5 size-4 shrink-0" /> Type the correct value for each field marked Review, then confirm it. You cannot submit until every one is confirmed.</p>
               ) : null}
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                <Button size="lg" disabled={!ready || done || readOnly || !target} onClick={submit}>{done ? "Submitted" : "Submit to checker"}</Button>
+                <Button size="lg" disabled={!ready || done || readOnly || !target || !canEnterTask(role, me, target)} onClick={submit}>{done ? "Submitted" : "Submit to checker"}</Button>
                 {done ? <Link to="/modules/approvals" className="text-sm font-semibold text-primary hover:underline">See it in the checker inbox</Link> : null}
               </div>
             </>

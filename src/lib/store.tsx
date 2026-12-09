@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { snapshotQuery, useData, type Data } from "./data";
 import * as db from "./persist";
-import { canManageTargets, inBranchScope, inEntryScope, isBranchRole, isLimited, reminderDue, targetOnTrack } from "./rules";
+import { canEnterTask, canManageTargets, inBranchScope, inEntryScope, isBranchRole, isLimited, reminderDue, targetOnTrack } from "./rules";
 import {
   READ_ONLY_ROLES,
   type Alert, type AuditAction, type AuditEntry, type CalEvent, type DataTask, type Loan, type ReportId,
@@ -183,6 +183,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       patchTask: (id, patch, action, detail) => {
         const t = s.tasks.find((x) => x.id === id);
         if (!t) return;
+        if (patch.value != null && !canEnterTask(s.role, me, t)) return;
         save(() => db.saveTask(c, t, patch, data.kpi(t.kpi).unit));
         setS((p) => ({
           ...p,
