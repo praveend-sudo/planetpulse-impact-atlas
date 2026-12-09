@@ -19,10 +19,12 @@ export const shiftDay = (iso: string, days: number) => format(addDays(parseISO(i
 /** The reminders set for one task, with a short form to add another. */
 export function ReminderBox({ task, owner, due }: { task: TaskRef; owner: string; due: string }) {
   const { USERS, user, DEMO_TODAY } = useData();
-  const { reminders, addReminder, cancelReminder, readOnly } = useApp();
+  const { reminders, addReminder, cancelReminder, readOnly, role, me } = useApp();
+  const selfOnly = role === "data_entry";
   const dayBefore = shiftDay(due, -1);
   const [on, setOn] = useState(dayBefore >= DEMO_TODAY ? dayBefore : DEMO_TODAY);
-  const [to, setTo] = useState(owner);
+  const [picked, setTo] = useState(owner);
+  const to = selfOnly ? me.id : picked;
   const [note, setNote] = useState("");
   const mine = reminders.filter((r) => r.task.kind === task.kind && r.task.id === task.id);
   const valid = canRemindOn(on, DEMO_TODAY) && to !== "";
@@ -59,9 +61,9 @@ export function ReminderBox({ task, owner, due }: { task: TaskRef; owner: string
         </div>
         <div>
           <Label>Who to remind</Label>
-          <Select value={to} onValueChange={setTo} disabled={readOnly}>
+          <Select value={to} onValueChange={setTo} disabled={readOnly || selfOnly}>
             <SelectTrigger className="mt-1" aria-label="Who to remind"><SelectValue placeholder="Choose a person" /></SelectTrigger>
-            <SelectContent>{USERS.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
+            <SelectContent>{(selfOnly ? [me] : USERS).map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="sm:col-span-2">

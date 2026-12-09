@@ -50,6 +50,13 @@
       "when": 1796734734865,
       "tag": "0006_allow_demo_target_editing",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796789433574,
+      "tag": "0007_add_data_entry_role",
+      "breakpoints": true
     }
   ]
 }

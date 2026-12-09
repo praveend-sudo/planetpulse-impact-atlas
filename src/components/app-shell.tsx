@@ -1,11 +1,11 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
-  Bell, Boxes, FileText, Globe2, Landmark, LayoutDashboard, Leaf, LogOut, Menu, Search, Settings, Target, UserCircle, Users,
+  Bell, Boxes, ClipboardList, FileText, Globe2, Landmark, LayoutDashboard, Leaf, LogOut, Menu, Search, Settings, Target, UserCircle, Users,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { Chip } from "@/components/pp";
+import { Chip, EmptyState } from "@/components/pp";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator,
@@ -16,6 +16,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { useData } from "@/lib/data";
 import { ALERT_LABEL, ROLE_LABEL, initials, type Role } from "@/lib/reference";
 import { fmtDate } from "@/lib/format";
+import { canOpenPage } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -30,8 +31,17 @@ const NAV = [
   { to: "/sdg", label: "SDG", icon: Globe2, exact: false },
   { to: "/profile", label: "Profile", icon: UserCircle, exact: false },
 ] as const;
+/** A data entry user gets only their dashboard, data entry, notifications and profile. */
+const ENTRY_NAV = [
+  { to: "/", label: "My dashboard", icon: LayoutDashboard, exact: true },
+  { to: "/modules/data-collection", label: "Data entry", icon: ClipboardList, exact: false },
+  { to: "/notifications", label: "Notifications", icon: Bell, exact: false },
+  { to: "/profile", label: "Profile", icon: UserCircle, exact: false },
+] as const;
 
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
+  const { role } = useApp();
+  const nav = role === "data_entry" ? ENTRY_NAV : NAV;
   return (
     <div className="flex h-full flex-col bg-linear-to-b from-sidebar-from to-sidebar-to px-3 py-5 text-sidebar-foreground">
       <Link to="/" className="mb-7 flex items-center gap-2 px-2" {...(onNavigate ? { onClick: onNavigate } : {})}>
@@ -41,7 +51,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         <span className="text-xl font-extrabold tracking-tight">planetpulse</span>
       </Link>
       <nav className="flex flex-1 flex-col gap-1" aria-label="Main">
-        {NAV.map((n) => (
+        {nav.map((n) => (
           <Link
             key={n.to}
             to={n.to}
@@ -69,20 +79,21 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
 
 function GlobalSearch() {
   const { KPIS, REPORTS, branchName, kpi } = useData();
-  const { tasks } = useApp();
+  const { tasks, role } = useApp();
+  const tasksOnly = role === "data_entry";
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const term = q.trim().toLowerCase();
   const results = useMemo(() => {
     if (term.length < 2) return null;
     return {
-      kpis: KPIS.filter((k) => `${k.code} ${k.name}`.toLowerCase().includes(term)).slice(0, 4),
+      kpis: tasksOnly ? [] : KPIS.filter((k) => `${k.code} ${k.name}`.toLowerCase().includes(term)).slice(0, 4),
       tasks: tasks
         .filter((t) => `${t.id} ${kpi(t.kpi).name} ${branchName(t.branch)}`.toLowerCase().includes(term))
         .slice(0, 4),
-      reports: REPORTS.filter((r) => r.title.toLowerCase().includes(term)).slice(0, 3),
+      reports: tasksOnly ? [] : REPORTS.filter((r) => r.title.toLowerCase().includes(term)).slice(0, 3),
     };
-  }, [term, tasks]);
+  }, [term, tasks, tasksOnly]);
   const close = () => {
     setOpen(false);
     setQ("");
@@ -100,13 +111,13 @@ function GlobalSearch() {
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={(e) => e.key === "Escape" && close()}
-        placeholder="Search for ESG Data"
-        aria-label="Search for ESG Data"
+        placeholder={tasksOnly ? "Search your data requests" : "Search for ESG Data"}
+        aria-label={tasksOnly ? "Search your data requests" : "Search for ESG Data"}
         className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-4 text-sm outline-hidden placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
       />
       {open && results ? (
         <div className="absolute left-0 right-0 top-12 z-40 max-h-96 overflow-auto rounded-xl border border-border bg-popover p-2 shadow-lg">
-          {empty ? <p className="px-3 py-4 text-sm text-muted-foreground">Nothing matches "{q}". Try a KPI name, a branch or a report.</p> : null}
+          {empty ? <p className="px-3 py-4 text-sm text-muted-foreground">Nothing matches "{q}". {tasksOnly ? "Try a KPI name or a branch." : "Try a KPI name, a branch or a report."}</p> : null}
           {results.kpis.length ? <p className="px-3 pt-1 text-[11px] font-bold uppercase text-muted-foreground">KPIs</p> : null}
           {results.kpis.map((k) => (
             <Link key={k.code} to="/modules/kpi-library" onClick={close} className={item}>
@@ -182,7 +193,7 @@ function Notifications() {
 }
 
 function RoleSwitcher() {
-  const { role, setRole, me } = useApp();
+  const { role, setRole, me, entryUsers, setEntryUser } = useApp();
   const navigate = useNavigate();
   return (
     <DropdownMenu>
@@ -195,7 +206,7 @@ function RoleSwitcher() {
           </span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="end" className="max-h-[80vh] w-60 overflow-y-auto">
         <DropdownMenuLabel>
           Demo role <Chip tone="warn" className="ml-1">Demo only</Chip>
         </DropdownMenuLabel>
@@ -214,6 +225,27 @@ function RoleSwitcher() {
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        {role === "data_entry" && entryUsers.length > 0 ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Data entry for</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={me.id}
+              onValueChange={(id) => {
+                setEntryUser(id);
+                const u = entryUsers.find((x) => x.id === id);
+                if (u) toast.success(`Now entering data for ${u.dept}`, { description: u.name });
+                void navigate({ to: "/" });
+              }}
+            >
+              {entryUsers.map((u) => (
+                <DropdownMenuRadioItem key={u.id} value={u.id}>
+                  {u.dept}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -221,6 +253,9 @@ function RoleSwitcher() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { BANK } = useData();
+  const { role } = useApp();
+  const path = useLocation({ select: (l) => l.pathname });
+  const allowed = canOpenPage(role, path);
   const [menu, setMenu] = useState(false);
   return (
     <div className="min-h-screen bg-background">
@@ -243,11 +278,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           <GlobalSearch />
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             <Notifications />
-            <Button asChild variant="ghost" size="icon" className="rounded-full" aria-label="Settings">
-              <Link to="/modules/setup">
-                <Settings className="size-5" />
-              </Link>
-            </Button>
+            {role === "data_entry" ? null : (
+              <Button asChild variant="ghost" size="icon" className="rounded-full" aria-label="Settings">
+                <Link to="/modules/setup">
+                  <Settings className="size-5" />
+                </Link>
+              </Button>
+            )}
             <div className="hidden items-center gap-2 rounded-lg border border-dashed border-border bg-card px-3 py-1.5 lg:flex" title="Client bank logo">
               <span className="grid size-7 place-items-center rounded-md bg-ink text-[10px] font-extrabold text-background">{BANK.short}</span>
               <span className="max-w-40 truncate text-xs font-semibold">{BANK.name}</span>
@@ -255,7 +292,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <RoleSwitcher />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1500px] px-4 py-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1500px] px-4 py-6 lg:px-8">
+          {allowed ? children : (
+            <div className="mx-auto max-w-xl pt-10">
+              <EmptyState title="This page is not part of data entry" hint="As a data entry user you can open your dashboard, your department's data requests, your notifications and your profile." />
+              <p className="mt-4 text-center"><Button asChild><Link to="/">Back to my dashboard</Link></Button></p>
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );

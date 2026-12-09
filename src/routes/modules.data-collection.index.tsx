@@ -50,12 +50,14 @@ function TaskCard({ t }: { t: DataTask }) {
 
 function DataCollection() {
   const { PERIODS, countdown } = useData();
-  const { tasks, segments } = useApp();
+  const { tasks, segments, role, me } = useApp();
+  const entry = role === "data_entry";
+  const mySegments = segments.filter((s) => !entry || tasks.some((t) => t.segment === s.id));
   const [seg, setSeg] = useState("all");
   const shown = tasks.filter((t) => seg === "all" || t.segment === seg);
   return (
     <>
-      <PageHeader title="Data collection" subtitle="Each card is one data request: a KPI for a branch or department in a period, with an owner, a checker and a due date." />
+      <PageHeader title={entry ? "Data entry" : "Data collection"} subtitle={entry ? `Every data request for ${me.dept}. Open a card under Received to enter its value.` : "Each card is one data request: a KPI for a branch or department in a period, with an owner, a checker and a due date."} />
       <Panel title="Reporting calendar" className="mb-5" bodyClassName="p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -87,7 +89,7 @@ function DataCollection() {
           <SelectTrigger className="w-60 bg-card" aria-label="Segment"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All segments</SelectItem>
-            {segments.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+            {mySegments.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>

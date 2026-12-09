@@ -11,6 +11,7 @@ export type Role =
   | "esg_head"
   | "segment_owner"
   | "data_owner"
+  | "data_entry"
   | "checker"
   | "credit_officer"
   | "board_viewer"
@@ -19,6 +20,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   esg_head: "ESG Head",
   segment_owner: "Segment Owner",
   data_owner: "Data Owner",
+  data_entry: "Data Entry",
   checker: "Checker",
   credit_officer: "Credit Officer",
   board_viewer: "Board Viewer",

@@ -26,6 +26,8 @@ export type Snapshot = {
   BANK: { name: string; short: string; currency: string; fiscalYearStart: string; timezone: string };
   QUARTERS: string[];
   ROLE_USER: Record<Role, string>;
+  /** People who hold the Data Entry role, one per department, in department order. */
+  DATA_ENTRY_USERS: string[];
   REGIONS: string[];
   BRANCHES: Branch[];
   DEPARTMENTS: string[];
@@ -224,6 +226,8 @@ export function buildSnapshot(raw: Raw, realToday: string): Snapshot {
     id: p.id, name: p.full_name, title: p.job_title ?? "", dept: (p.department_id ? departments.get(p.department_id)?.name : null) ?? "", email: p.email,
   }));
   const firstWith = (role: string) => USERS.find((u) => raw.user_roles.some((r) => r.user_id === u.id && r.role === role))?.id ?? "";
+  const DATA_ENTRY_USERS = USERS.filter((u) => raw.user_roles.some((r) => r.user_id === u.id && r.role === "data_entry"))
+    .sort((a, b) => a.dept.localeCompare(b.dept)).map((u) => u.id);
   const ROLE_USER = Object.fromEntries((Object.keys(ROLE_LABEL) as Role[]).map((r) => [r, firstWith(r)])) as Record<Role, string>;
 
   // Segments and progress
@@ -431,7 +435,7 @@ export function buildSnapshot(raw: Raw, realToday: string): Snapshot {
       name: org.name, short: org.name.replace(/\(.*?\)/g, "").split(/\s+/).filter(Boolean).slice(0, 3).map((w) => w.charAt(0).toUpperCase()).join(""),
       currency: org.reporting_currency, fiscalYearStart: `${fd ?? 1} ${month}`, timezone: tz,
     },
-    QUARTERS, ROLE_USER, REGIONS: live(raw.regions).map((r) => r.name), BRANCHES, DEPARTMENTS: live(raw.departments).map((d) => d.name), USERS,
+    QUARTERS, ROLE_USER, DATA_ENTRY_USERS, REGIONS: live(raw.regions).map((r) => r.name), BRANCHES, DEPARTMENTS: live(raw.departments).map((d) => d.name), USERS,
     FRAMEWORKS: raw.frameworks.map((f) => ({ code: fwCode(f.code), name: f.name, detail: f.description ?? "" })),
     KPIS, SERIES, PILLAR_BARS: { E: bars("E"), S: bars("S"), G: bars("G") }, SEGMENTS,
     PROGRESS: {

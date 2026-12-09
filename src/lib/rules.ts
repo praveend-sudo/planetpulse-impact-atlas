@@ -103,6 +103,14 @@ export function taskHealth(daysUntilDue: number, done: boolean): TaskHealth {
   return daysUntilDue <= 7 ? "due_soon" : "on_track";
 }
 
+/** A data entry user works only on the data requests of their own department. */
+export const inEntryScope = (task: { dept: string }, user: { dept: string }) => user.dept !== "" && task.dept === user.dept;
+
+/** The only pages a data entry user can open: their dashboard, data entry, notifications and profile. */
+export const DATA_ENTRY_PAGES = ["/", "/modules/data-collection", "/modules/extraction", "/notifications", "/profile"] as const;
+export const canOpenPage = (role: Role, path: string) =>
+  role !== "data_entry" || DATA_ENTRY_PAGES.some((p) => path === p || (p !== "/" && path.startsWith(`${p}/`)));
+
 /** Only the ESG Head manages targets; every other role can view them. */
 export const canManageTargets = (role: Role) => role === "esg_head";
 

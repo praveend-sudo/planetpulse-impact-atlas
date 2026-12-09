@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   canFinalise,
   canManageTargets,
+  canOpenPage,
+  inEntryScope,
   canRemindOn,
   canSubmitExtraction,
   escalationLevel,
@@ -117,5 +119,23 @@ describe("task reminders and monitoring", () => {
     expect(taskHealth(7, false)).toBe("due_soon");
     expect(taskHealth(8, false)).toBe("on_track");
     expect(taskHealth(-10, true)).toBe("done");
+  });
+
+  it("limits a data entry user to their own department's data requests", () => {
+    const hr = { dept: "Human Resources" };
+    expect(inEntryScope({ dept: "Human Resources" }, hr)).toBe(true);
+    expect(inEntryScope({ dept: "Credit" }, hr)).toBe(false);
+    expect(inEntryScope({ dept: "" }, { dept: "" })).toBe(false);
+  });
+
+  it("gives a data entry user only data entry pages", () => {
+    for (const p of ["/", "/modules/data-collection", "/modules/data-collection/T-014", "/modules/extraction", "/notifications", "/profile"]) {
+      expect(canOpenPage("data_entry", p)).toBe(true);
+    }
+    for (const p of ["/reports", "/modules", "/modules/tasks", "/modules/approvals", "/targets", "/environmental", "/modules/setup", "/modules/audit-trail"]) {
+      expect(canOpenPage("data_entry", p)).toBe(false);
+    }
+    expect(canOpenPage("esg_head", "/reports")).toBe(true);
+    expect(canOpenPage("data_owner", "/modules/approvals")).toBe(true);
   });
 });

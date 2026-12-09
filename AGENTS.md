@@ -44,3 +44,4 @@ use the editor.
 - The user's build script is `docs/planetpulse-build-script.md`; later steps follow it in order.
 - Reminders live in `task_reminders` and are never turned into alert rows: a reminder whose date has arrived is merged into `alerts` by the store (`reminderDue` in rules.ts). Why: no scheduled job is needed and the read state stays on the reminder.
 - Opening a notification or a work task is URL state (`/notifications?alert=<id>`, `/modules/tasks?task=<ref>`). Why: the bell, the notification centre and links from other pages all open the same details.
+- What a role may see is narrowed in one place: `useApp()` returns already-scoped `tasks`, `workTasks`, `reminders` and `alerts` (rules `inEntryScope`, `canOpenPage` in rules.ts), and `AppShell` blocks pages the role cannot open. Why: pages stay unaware of scoping and cannot leak another department's items.

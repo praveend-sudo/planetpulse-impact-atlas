@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, TrendingDown } from "lucide-react";
 
 import { GradientTrend, SeriesChart } from "@/components/charts";
+import { EntryDashboard } from "@/components/entry-dashboard";
 import { EventLegend, MonthGrid } from "@/components/month-grid";
 import { Bar, Chip, EmptyState, Gauge, OverdueChip, PageHeader, Panel, Rag, Ring, Stat, StatusChip, Tip, Who } from "@/components/pp";
 import { Button } from "@/components/ui/button";
@@ -215,6 +216,7 @@ function Overview() {
   const completion = Math.round(BRANCHES.reduce((s, b) => s + b.completion, 0) / BRANCHES.length);
   const awaiting = tasks.filter((t) => awaitsApproval(t.status)).length;
   const openAlerts = alerts.filter((a) => !a.read).length;
+  if (role === "data_entry") return <EntryDashboard />;
   const showCentre = role === "esg_head" || role === "segment_owner" || role === "board_viewer";
   return (
     <>
