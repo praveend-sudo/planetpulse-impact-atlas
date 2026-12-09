@@ -121,6 +121,9 @@ export const awaitsHeadOffice = (t: Sent) => awaitsApproval(t.status) && !awaits
 /** A branch head approves or declines a submitted value of their own branch, never one they entered themselves. */
 export const canDecideForBranch = (role: Role, user: Pick<User, "branch" | "name">, task: Sent & Pick<DataTask, "enteredBy">) =>
   role === "branch_head" && inBranchScope(task, user) && awaitsBranchHead(task) && task.enteredBy !== user.name;
+/** A branch data entry user can correct a figure of their branch while it is still waiting for approval, never once it is approved. */
+export const canEditEntered = (role: Role, user: Pick<User, "branch">, task: Pick<DataTask, "branch" | "status">) =>
+  role === "branch_entry" && inBranchScope(task, user) && awaitsApproval(task.status);
 export const canOpenPage = (role: Role, path: string) =>
   !isLimited(role) || DATA_ENTRY_PAGES.some((p) => path === p || (p !== "/" && path.startsWith(`${p}/`)));
 

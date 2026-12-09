@@ -5,6 +5,7 @@ import {
   canManageTargets,
   canOpenPage,
   canDecideForBranch,
+  canEditEntered,
   awaitsBranchHead,
   awaitsHeadOffice,
   inBranchScope,
@@ -154,6 +155,15 @@ describe("task reminders and monitoring", () => {
     expect(canDecideForBranch("branch_head", head, { ...sent, status: "approved" })).toBe(false);
     expect(canDecideForBranch("branch_head", head, { ...sent, enteredBy: "Head" })).toBe(false);
     expect(canDecideForBranch("branch_head", head, { ...sent, branchApprovedBy: "Head" })).toBe(false);
+  });
+
+  it("lets branch data entry edit a figure only while it waits for approval", () => {
+    const officer = { branch: "CP01" };
+    expect(canEditEntered("branch_entry", officer, { branch: "CP01", status: "submitted" })).toBe(true);
+    expect(canEditEntered("branch_entry", officer, { branch: "CP01", status: "checked" })).toBe(true);
+    expect(canEditEntered("branch_entry", officer, { branch: "CP01", status: "approved" })).toBe(false);
+    expect(canEditEntered("branch_entry", officer, { branch: "SP01", status: "submitted" })).toBe(false);
+    expect(canEditEntered("branch_head", officer, { branch: "CP01", status: "submitted" })).toBe(false);
   });
 
   it("sends a branch figure to head office only after the branch head has approved it", () => {
