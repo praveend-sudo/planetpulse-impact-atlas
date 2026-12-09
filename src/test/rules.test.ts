@@ -5,6 +5,8 @@ import {
   canManageTargets,
   canOpenPage,
   inEntryScope,
+  ocrFileError,
+  readNumber,
   canRemindOn,
   canSubmitExtraction,
   escalationLevel,
@@ -137,5 +139,20 @@ describe("task reminders and monitoring", () => {
     }
     expect(canOpenPage("esg_head", "/reports")).toBe(true);
     expect(canOpenPage("data_owner", "/modules/approvals")).toBe(true);
+  });
+
+  it("accepts only photos and PDFs of up to 6 MB for document reading", () => {
+    expect(ocrFileError({ type: "image/jpeg", size: 1_000_000 })).toBeNull();
+    expect(ocrFileError({ type: "application/pdf", size: 6 * 1024 * 1024 })).toBeNull();
+    expect(ocrFileError({ type: "application/pdf", size: 6 * 1024 * 1024 + 1 })).not.toBeNull();
+    expect(ocrFileError({ type: "text/csv", size: 10 })).not.toBeNull();
+    expect(ocrFileError({ type: "image/png", size: 0 })).not.toBeNull();
+  });
+
+  it("takes the number out of a value that was read or typed", () => {
+    expect(readNumber("4,820 kWh")).toBe(4820);
+    expect(readNumber("12.5")).toBe(12.5);
+    expect(readNumber("[unclear]")).toBeNull();
+    expect(readNumber("")).toBeNull();
   });
 });

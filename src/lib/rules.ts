@@ -137,3 +137,18 @@ export function targetError(t: Pick<Target, "baselineYear" | "baseline" | "targe
   if (t.targetYear <= t.baselineYear) return "The target year must be after the baseline year.";
   return null;
 }
+
+/** Documents sent for reading: a photo or a PDF of at most 6 MB. */
+export const OCR_MAX_BYTES = 6 * 1024 * 1024;
+export const OCR_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+export function ocrFileError(file: { type: string; size: number }): string | null {
+  if (!OCR_TYPES.includes(file.type)) return "Upload a photo (JPG, PNG or WebP) or a PDF.";
+  if (file.size > OCR_MAX_BYTES) return "The file is larger than 6 MB. Take a smaller photo or upload a shorter PDF.";
+  if (file.size === 0) return "The file is empty.";
+  return null;
+}
+/** The number in a value as read or typed, e.g. "4,820 kWh" gives 4820. Null when there is none. */
+export function readNumber(text: string): number | null {
+  const m = text.replace(/,/g, "").match(/-?\d+(\.\d+)?/);
+  return m ? Number(m[0]) : null;
+}

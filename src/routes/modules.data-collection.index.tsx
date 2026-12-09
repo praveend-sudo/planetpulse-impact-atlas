@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { QuickEntry } from "@/components/quick-entry";
 import { Chip, OverdueChip, PageHeader, Panel, StatusChip } from "@/components/pp";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useData } from "@/lib/data";
@@ -58,6 +59,7 @@ function DataCollection() {
   return (
     <>
       <PageHeader title={entry ? "Data entry" : "Data collection"} subtitle={entry ? `Every data request for ${me.dept}. Open a card under Received to enter its value.` : "Each card is one data request: a KPI for a branch or department in a period, with an owner, a checker and a due date."} />
+      {entry ? <QuickEntry /> : null}
       <Panel title="Reporting calendar" className="mb-5" bodyClassName="p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

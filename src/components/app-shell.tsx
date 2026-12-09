@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
-  Bell, Boxes, ClipboardList, FileText, Globe2, Landmark, LayoutDashboard, Leaf, LogOut, Menu, Search, Settings, Target, UserCircle, Users,
+  Bell, Boxes, ClipboardList, FileText, Globe2, Landmark, LayoutDashboard, Leaf, LogOut, Menu, ScanLine, Search, Settings, Target, UserCircle, Users,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -35,6 +35,7 @@ const NAV = [
 const ENTRY_NAV = [
   { to: "/", label: "My dashboard", icon: LayoutDashboard, exact: true },
   { to: "/modules/data-collection", label: "Data entry", icon: ClipboardList, exact: false },
+  { to: "/modules/extraction", label: "Scan document", icon: ScanLine, exact: false },
   { to: "/notifications", label: "Notifications", icon: Bell, exact: false },
   { to: "/profile", label: "Profile", icon: UserCircle, exact: false },
 ] as const;

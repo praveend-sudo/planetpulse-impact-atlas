@@ -1,4 +1,6 @@
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { CircleAlert, ScanLine, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -6,12 +8,14 @@ import { toast } from "sonner";
 import { Chip, EmptyState, PageHeader, Panel, Tip } from "@/components/pp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Slider } from "@/components/ui/slider";
 import { useData } from "@/lib/data";
 import { pageHead } from "@/lib/head";
+import { readDocumentFn } from "@/lib/ocr.functions";
 import { optionalStrings } from "@/lib/search";
-import { canSubmitExtraction, fieldStatus, validateValue } from "@/lib/rules";
+import { canSubmitExtraction, fieldStatus, isOpen, ocrFileError, readNumber, validateValue } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/modules/extraction")({
@@ -20,37 +24,73 @@ export const Route = createFileRoute("/modules/extraction")({
   component: Extraction,
 });
 
-type Field = { name: string; value: string; confidence: number; confirmed: boolean };
+type Field = { key: "value" | "period" | "unit" | "other"; name: string; value: string; confidence: number; confirmed: boolean };
 const SAMPLE: Field[] = [
-  { name: "Units consumed", value: "4,820 kWh", confidence: 0.98, confirmed: false },
-  { name: "Billing period", value: "Sep 2026", confidence: 0.99, confirmed: false },
-  { name: "Meter reading", value: "[unclear]", confidence: 0.71, confirmed: false },
+  { key: "value", name: "Units consumed", value: "4,820 kWh", confidence: 0.98, confirmed: false },
+  { key: "period", name: "Billing period", value: "Sep 2026", confidence: 0.99, confirmed: false },
+  { key: "other", name: "Meter reading", value: "[unclear]", confidence: 0.71, confirmed: false },
 ];
 
 function Extraction() {
   const { branchName, kpi } = useData();
   const { task } = Route.useSearch();
   const { tasks, threshold, setThreshold, role, patchTask, addAlert, me, readOnly } = useApp();
-  const target = tasks.find((t) => t.id === task) ?? tasks.find((t) => t.kpi === "E01" && t.branch === "CP01");
-  const [doc, setDoc] = useState<{ name: string; url: string | null } | null>(null);
-  const [reading, setReading] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const target = tasks.find((t) => t.id === (picked ?? task)) ?? (picked === null && !task ? tasks.find((t) => t.kpi === "E01" && t.branch === "CP01") : undefined);
+  const choices = tasks.filter((t) => isOpen(t.status) || t.id === target?.id).sort((x, y) => x.due.localeCompare(y.due));
+  const [doc, setDoc] = useState<{ name: string; url: string | null; sample: boolean; kind: string | null; summary: string | null } | null>(null);
+  const [sampleReading, setSampleReading] = useState(false);
   const [fields, setFields] = useState<Field[]>([]);
   const [done, setDone] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const read = useServerFn(readDocumentFn);
+  const reader = useMutation({ mutationFn: read });
+  const reading = sampleReading || reader.isPending;
 
   useEffect(() => {
-    if (!reading) return;
+    if (!sampleReading) return;
     const id = window.setTimeout(() => {
       setFields(SAMPLE);
-      setReading(false);
+      setSampleReading(false);
     }, 1200);
     return () => window.clearTimeout(id);
-  }, [reading]);
+  }, [sampleReading]);
 
-  const start = (name: string, url: string | null) => {
-    setDoc({ name, url });
-    setFields([]);
-    setDone(false);
-    setReading(true);
+  const clear = () => { setDoc(null); setFields([]); setDone(false); setProblem(null); reader.reset(); };
+  const startSample = () => {
+    clear();
+    setDoc({ name: "ceb-bill-kandy-sep-2026.jpg", url: null, sample: true, kind: null, summary: null });
+    setSampleReading(true);
+  };
+  /** Sends the photo or PDF to the reader and shows what it found for a person to confirm. */
+  const start = (file: File) => {
+    clear();
+    const bad = !target ? "Choose the data request this document is for first." : ocrFileError(file);
+    if (bad || !target) { setProblem(bad); return; }
+    const def = kpi(target.kpi);
+    const fr = new FileReader();
+    fr.onerror = () => setProblem("The file could not be opened. Please choose it again.");
+    fr.onload = () => {
+      const dataUrl = String(fr.result);
+      const shown = { name: file.name, url: file.type.startsWith("image/") ? dataUrl : null, sample: false };
+      setDoc({ ...shown, kind: null, summary: null });
+      reader.mutate(
+        { data: { dataUrl, fileName: file.name, kpiName: def.name, unit: def.unit, period: target.period, where: target.branch ? `${branchName(target.branch)} branch` : target.dept } },
+        {
+          onSuccess: (r) => {
+            if (!r.ok) { setProblem(r.error); return; }
+            setDoc({ ...shown, kind: r.documentType, summary: r.summary });
+            setFields([
+              { key: "value", name: `${def.name} (${def.unit})`, value: r.value.value, confidence: r.value.confidence, confirmed: false },
+              { key: "period", name: "Period on the document", value: r.period.value, confidence: r.period.confidence, confirmed: false },
+              { key: "unit", name: "Unit on the document", value: r.unit.value, confidence: r.unit.confidence, confirmed: false },
+            ]);
+          },
+          onError: () => setProblem("The document could not be read. Check your connection and upload it again, or type the value in by hand."),
+        },
+      );
+    };
+    fr.readAsDataURL(file);
   };
   const edit = (i: number, patch: Partial<Field>) => setFields((f) => f.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const ready = fields.length > 0 && canSubmitExtraction(fields, threshold);
@@ -58,12 +98,17 @@ function Extraction() {
   const submit = () => {
     if (!target) return;
     const def = kpi(target.kpi);
-    const units = Number((fields[0]?.value ?? "").replace(/[^0-9.]/g, ""));
-    const period = (fields[1]?.value ?? "").trim();
+    const got = (k: Field["key"]) => (fields.find((f) => f.key === k)?.value ?? "").trim();
+    const units = readNumber(got("value"));
+    const period = got("period");
+    const unit = fields.some((f) => f.key === "unit") ? got("unit") : def.unit;
     const checks = validateValue({
-      value: Number.isNaN(units) ? null : units, min: def.min, max: def.max, prev: target.hasPrev ? target.prev : null, thresholdPct: def.threshold,
-      unit: def.unit, expectedUnit: def.unit, period, expectedPeriod: target.period,
+      value: units, min: def.min, max: def.max, prev: target.hasPrev ? target.prev : null, thresholdPct: def.threshold,
+      unit, expectedUnit: def.unit, period, expectedPeriod: target.period,
     });
+    const stop = checks.find((c) => c.rule === "missing" || c.rule === "unit" || c.rule === "period");
+    if (stop || units === null) { setProblem(stop?.message ?? "A value is needed before you can submit."); return; }
+    setProblem(null);
     const lowest = Math.min(...fields.map((f) => f.confidence));
     patchTask(
       target.id,
@@ -85,11 +130,16 @@ function Extraction() {
       <PageHeader title="AI extraction review" subtitle="The AI reads figures from a bill, invoice or PDF. Anything below the confidence threshold must be confirmed or corrected by a person, and a checker always approves.">
         <Chip tone="info">Threshold {Math.round(threshold * 100)}%</Chip>
       </PageHeader>
-      {target ? (
-        <p className="mb-4 rounded-lg bg-muted p-3 text-sm">
-          Filling task <Link to="/modules/data-collection/$taskId" params={{ taskId: target.id }} className="font-semibold text-primary hover:underline">{target.id}</Link>: {kpi(target.kpi).name}, {branchName(target.branch)}, {target.period}.
-        </p>
-      ) : null}
+      <div className="mb-4 grid gap-2 rounded-lg bg-muted p-3 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+        <span className="font-semibold">This document is for</span>
+        <Select value={target?.id ?? ""} disabled={reading} onValueChange={(v) => { setPicked(v); clear(); }}>
+          <SelectTrigger className="bg-card" aria-label="Data request"><SelectValue placeholder="Choose a data request" /></SelectTrigger>
+          <SelectContent>
+            {choices.map((t) => <SelectItem key={t.id} value={t.id}>{t.id} · {kpi(t.kpi).name}, {t.branch ? branchName(t.branch) : t.dept}, {t.period}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      {problem ? <p className="mb-4 flex items-start gap-2 rounded-lg border border-rate-red bg-rate-red/10 p-3 text-sm" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0 text-rate-red" /> {problem}</p> : null}
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Document">
           {doc ? (
@@ -97,6 +147,8 @@ function Extraction() {
               <p className="mb-2 text-sm font-semibold">{doc.name}</p>
               {doc.url ? (
                 <img src={doc.url} alt="Uploaded document" className="max-h-[420px] w-full rounded-lg border border-border object-contain" />
+              ) : !doc.sample ? (
+                <p className="rounded-lg border border-border bg-muted p-6 text-sm text-muted-foreground">PDF document. The figures read from it are on the right.</p>
               ) : (
                 <div className="rounded-lg border border-border bg-muted p-6 font-mono text-xs leading-6">
                   <p className="text-sm font-bold">CEYLON ELECTRICITY BOARD</p>
@@ -107,38 +159,40 @@ function Extraction() {
                   <p className="font-bold">Units consumed: 4,820 kWh</p>
                 </div>
               )}
-              <Button variant="outline" className="mt-3" onClick={() => { setDoc(null); setFields([]); }}>Choose another document</Button>
+              {doc.summary ? <p className="mt-3 rounded-lg bg-accent/60 p-3 text-sm">{doc.summary}</p> : null}
+              <Button variant="outline" className="mt-3" disabled={reading} onClick={clear}>Choose another document</Button>
             </div>
           ) : (
             <div className="flex flex-col items-center gap-3 rounded-lg border-2 border-dashed border-border p-8 text-center">
               <Upload className="size-8 text-muted-foreground" />
               <p className="font-semibold">Upload a bill, invoice or PDF report</p>
-              <p className="max-w-sm text-sm text-muted-foreground">A phone photo is fine. Supported: CEB or LECO electricity bills, water bills, fuel and travel invoices.</p>
+              <p className="max-w-sm text-sm text-muted-foreground">A phone photo is fine: JPG, PNG, WebP or PDF, up to 6 MB. For example CEB or LECO electricity bills, water bills, fuel and travel invoices.</p>
               <div className="flex flex-wrap justify-center gap-2">
                 <label className={`inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground ${readOnly ? "pointer-events-none opacity-50" : "cursor-pointer hover:bg-primary/90"}`}>
                   Choose a file
                   <input
-                    type="file" accept="image/*,application/pdf" className="sr-only" disabled={readOnly}
+                    type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={readOnly}
                     onChange={(e) => {
                       const f = e.target.files?.[0];
-                      if (f) start(f.name, f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
+                      if (f) start(f);
+                      e.target.value = "";
                     }}
                   />
                 </label>
-                <Button variant="outline" disabled={readOnly} onClick={() => start("ceb-bill-kandy-sep-2026.jpg", null)}>Use the sample CEB bill</Button>
+                <Button variant="outline" disabled={readOnly} onClick={startSample}>Use the sample CEB bill</Button>
               </div>
             </div>
           )}
         </Panel>
 
-        <Panel title="Extracted fields" action={<Chip tone="warn">Sample result until step 5</Chip>}>
+        <Panel title="Extracted fields" action={doc?.sample ? <Chip tone="warn">Sample result</Chip> : doc?.kind ? <Chip tone="info">{doc.kind}</Chip> : null}>
           {reading ? (
             <div className="space-y-3" aria-label="Reading the document">
               <p className="flex items-center gap-2 text-sm font-medium"><ScanLine className="size-4 animate-pulse text-primary" /> Reading the document…</p>
               <Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" />
             </div>
           ) : fields.length === 0 ? (
-            <EmptyState title="No document yet" hint="Upload a document on the left. The fields the AI finds appear here for you to confirm." />
+            <EmptyState title="No document yet" hint={problem && doc ? "Nothing was read from this document. Choose another document, or type the value in by hand." : "Upload a document on the left. The fields the AI finds appear here for you to confirm."} />
           ) : (
             <>
               <div className="overflow-x-auto">
