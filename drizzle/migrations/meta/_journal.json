@@ -64,6 +64,13 @@
       "when": 1796790439021,
       "tag": "0008_add_branch_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796791244967,
+      "tag": "0009_branch_head_approval_step",
+      "breakpoints": true
     }
   ]
 }

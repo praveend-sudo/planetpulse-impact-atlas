@@ -186,7 +186,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         save(() => db.saveTask(c, t, patch, data.kpi(t.kpi).unit));
         setS((p) => ({
           ...p,
-          tasks: p.tasks.map((x) => (x.id === id ? { ...x, ...patch } : x)),
+          // A newly entered figure has not been approved by anyone yet.
+          tasks: p.tasks.map((x) => (x.id === id ? { ...x, ...(patch.value != null ? { branchApprovedBy: null, approvedBy: null } : {}), ...patch } : x)),
           audit: [entry(action, `Task ${id}`, detail, t.kpi), ...p.audit],
         }));
       },

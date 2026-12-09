@@ -5,6 +5,8 @@ import {
   canManageTargets,
   canOpenPage,
   canDecideForBranch,
+  awaitsBranchHead,
+  awaitsHeadOffice,
   inBranchScope,
   inEntryScope,
   ocrFileError,
@@ -143,7 +145,7 @@ describe("task reminders and monitoring", () => {
 
   it("lets only the branch head approve or decline data entered for their own branch", () => {
     const head = { branch: "CP01", name: "Head" };
-    const sent = { branch: "CP01", status: "submitted" as const, enteredBy: "Officer" };
+    const sent = { branch: "CP01", status: "submitted" as const, enteredBy: "Officer", branchApprovedBy: null };
     expect(canDecideForBranch("branch_head", head, sent)).toBe(true);
     expect(canDecideForBranch("branch_head", head, { ...sent, status: "checked" })).toBe(true);
     expect(canDecideForBranch("branch_entry", head, sent)).toBe(false);
@@ -151,6 +153,20 @@ describe("task reminders and monitoring", () => {
     expect(canDecideForBranch("branch_head", head, { ...sent, status: "in_progress" })).toBe(false);
     expect(canDecideForBranch("branch_head", head, { ...sent, status: "approved" })).toBe(false);
     expect(canDecideForBranch("branch_head", head, { ...sent, enteredBy: "Head" })).toBe(false);
+    expect(canDecideForBranch("branch_head", head, { ...sent, branchApprovedBy: "Head" })).toBe(false);
+  });
+
+  it("sends a branch figure to head office only after the branch head has approved it", () => {
+    const entered = { branch: "CP01", status: "submitted" as const, branchApprovedBy: null };
+    expect(awaitsBranchHead(entered)).toBe(true);
+    expect(awaitsHeadOffice(entered)).toBe(false);
+    const passed = { ...entered, branchApprovedBy: "Head" };
+    expect(awaitsBranchHead(passed)).toBe(false);
+    expect(awaitsHeadOffice(passed)).toBe(true);
+    // Bank-wide data has no branch head and goes straight to head office.
+    expect(awaitsHeadOffice({ branch: null, status: "checked", branchApprovedBy: null })).toBe(true);
+    expect(awaitsHeadOffice({ ...passed, status: "approved" })).toBe(false);
+    expect(awaitsBranchHead({ ...entered, status: "rejected" })).toBe(false);
   });
 
   it("gives a data entry user only data entry pages", () => {

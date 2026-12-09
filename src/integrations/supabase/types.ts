@@ -684,6 +684,8 @@ export type Database = {
           ai_confidence: number | null
           approved_at: string | null
           approved_by: string | null
+          branch_approved_at: string | null
+          branch_approved_by: string | null
           created_at: string
           entered_at: string
           entered_by: string | null
@@ -703,6 +705,8 @@ export type Database = {
           ai_confidence?: number | null
           approved_at?: string | null
           approved_by?: string | null
+          branch_approved_at?: string | null
+          branch_approved_by?: string | null
           created_at?: string
           entered_at?: string
           entered_by?: string | null
@@ -721,6 +725,8 @@ export type Database = {
           ai_confidence?: number | null
           approved_at?: string | null
           approved_by?: string | null
+          branch_approved_at?: string | null
+          branch_approved_by?: string | null
           created_at?: string
           entered_at?: string
           entered_by?: string | null
@@ -739,6 +745,13 @@ export type Database = {
           {
             foreignKeyName: "data_values_approved_by_fkey"
             columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "data_values_branch_approved_by_fkey"
+            columns: ["branch_approved_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]

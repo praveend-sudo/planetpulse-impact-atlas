@@ -113,9 +113,14 @@ export const isLimited = (role: Role) => role === "data_entry" || role === "bran
 export const isBranchRole = (role: Role) => role === "branch_entry" || role === "branch_head";
 /** A branch user works only on the data requests of their own branch. */
 export const inBranchScope = (task: { branch: string | null }, user: { branch: string | null }) => user.branch !== null && task.branch === user.branch;
+type Sent = Pick<DataTask, "branch" | "status" | "branchApprovedBy">;
+/** A branch figure is approved in two steps: first the branch head, then the head office checker. */
+export const awaitsBranchHead = (t: Sent) => t.branch !== null && awaitsApproval(t.status) && t.branchApprovedBy === null;
+/** Head office sees a figure once it needs no branch head (bank-wide data) or the branch head has approved it. */
+export const awaitsHeadOffice = (t: Sent) => awaitsApproval(t.status) && !awaitsBranchHead(t);
 /** A branch head approves or declines a submitted value of their own branch, never one they entered themselves. */
-export const canDecideForBranch = (role: Role, user: Pick<User, "branch" | "name">, task: Pick<DataTask, "branch" | "status" | "enteredBy">) =>
-  role === "branch_head" && inBranchScope(task, user) && awaitsApproval(task.status) && task.enteredBy !== user.name;
+export const canDecideForBranch = (role: Role, user: Pick<User, "branch" | "name">, task: Sent & Pick<DataTask, "enteredBy">) =>
+  role === "branch_head" && inBranchScope(task, user) && awaitsBranchHead(task) && task.enteredBy !== user.name;
 export const canOpenPage = (role: Role, path: string) =>
   !isLimited(role) || DATA_ENTRY_PAGES.some((p) => path === p || (p !== "/" && path.startsWith(`${p}/`)));
 

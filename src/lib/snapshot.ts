@@ -309,7 +309,7 @@ export function buildSnapshot(raw: Raw, realToday: string): Snapshot {
         source: v?.source ?? null, confidence: v?.ai_confidence ?? null,
         evidence: v?.evidence_file_id ? evidence.get(v.evidence_file_id)?.file_name ?? null : null,
         enteredBy: v ? name(v.entered_by) ?? (v.source === "api" ? "API sync" : null) : null,
-        approvedBy: v ? name(v.approved_by) : null, rejection: v?.rejection_reason ?? null, evidenceRequested: t.evidence_requested,
+        approvedBy: v ? name(v.approved_by) : null, branchApprovedBy: v ? name(v.branch_approved_by) : null, rejection: v?.rejection_reason ?? null, evidenceRequested: t.evidence_requested,
       };
     });
   const taskOf = index(raw.data_tasks);

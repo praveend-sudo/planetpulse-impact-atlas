@@ -38,6 +38,7 @@ export async function saveTask(c: SaveContext, t: DataTask, patch: Partial<DataT
   } else if (t.valueId) {
     const v: TablesUpdate<"data_values"> = {};
     if (patch.status === "approved" || patch.status === "published") { v.approved_by = c.me; v.approved_at = c.now(); }
+    if (patch.branchApprovedBy) { v.branch_approved_by = c.me; v.branch_approved_at = c.now(); }
     if (patch.rejection) v.rejection_reason = patch.rejection;
     if (Object.keys(v).length) await check(supabase.from("data_values").update({ ...v, updated_by: c.me }).eq("id", t.valueId));
   }

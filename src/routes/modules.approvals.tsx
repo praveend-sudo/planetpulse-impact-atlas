@@ -11,7 +11,7 @@ import { useData } from "@/lib/data";
 import { SOURCE_LABEL, type DataTask, type Kpi } from "@/lib/reference";
 import { fmtDate, num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
-import { awaitsApproval, validateValue, variancePct } from "@/lib/rules";
+import { awaitsHeadOffice, validateValue, variancePct } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/modules/approvals")({
@@ -33,7 +33,7 @@ function Approvals() {
   const [reason, setReason] = useState("");
   const [preview, setPreview] = useState<DataTask | null>(null);
   const canAct = role === "checker" || role === "esg_head" || role === "segment_owner";
-  const queue = tasks.filter((t) => awaitsApproval(t.status) && (role !== "checker" || t.checker === me.id));
+  const queue = tasks.filter((t) => awaitsHeadOffice(t) && (role !== "checker" || t.checker === me.id));
   const clean = queue.filter((t) => t.status === "checked" && t.enteredBy !== me.name);
   const approve = (t: DataTask) =>
     patchTask(t.id, { status: "approved", approvedBy: me.name }, "approved", `${num(t.value ?? 0, 1)} ${kpi(t.kpi).unit} approved`);
@@ -41,7 +41,7 @@ function Approvals() {
     <>
       <PageHeader
         title="Approvals"
-        subtitle={role === "checker" ? "Values waiting for your review. The person who entered a value can never approve it." : "Every value waiting for a checker. The person who entered a value can never approve it."}
+        subtitle={role === "checker" ? "Values waiting for your review. The person who entered a value can never approve it. Branch figures arrive here after the branch head has approved them." : "Every value waiting for a checker. The person who entered a value can never approve it. Branch figures arrive here after the branch head has approved them."}
       >
         <Chip tone="info">{queue.length} waiting</Chip>
         <Button
@@ -79,7 +79,7 @@ function Approvals() {
                       ) : checks.map((c) => <li key={c.rule} className="flex items-start gap-2 text-rate-red"><CircleAlert className="mt-0.5 size-4 shrink-0" /> {c.message}</li>)}
                     </ul>
                     <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      Entered by {t.enteredBy} · due {fmtDate(t.due)}
+                      Entered by {t.enteredBy}{t.branchApprovedBy ? ` · approved by branch head ${t.branchApprovedBy}` : ""} · due {fmtDate(t.due)}
                       {t.source ? <Chip>{SOURCE_LABEL[t.source]}</Chip> : null}
                       {t.confidence !== null ? <Chip tone="warn">AI confidence {Math.round(t.confidence * 100)}%</Chip> : null}
                       {t.evidenceRequested ? <Chip tone="rust">Evidence requested</Chip> : null}

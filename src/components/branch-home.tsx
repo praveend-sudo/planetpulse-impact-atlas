@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useData } from "@/lib/data";
 import { fmtDate, num } from "@/lib/format";
 import type { DataTask } from "@/lib/reference";
-import { awaitsApproval, canDecideForBranch, isApproved, isOpen, validateValue, variancePct } from "@/lib/rules";
+import { awaitsApproval, awaitsBranchHead, canDecideForBranch, isApproved, isOpen, validateValue, variancePct } from "@/lib/rules";
 import { useApp } from "@/lib/store";
 
 function useBranch() {
@@ -18,6 +18,7 @@ function useBranch() {
   return {
     name: `${branchName(me.branch)} branch`,
     open: tasks.filter((t) => isOpen(t.status)),
+    /** Entered and not yet fully approved: with the branch head first, then with head office. */
     waiting: tasks.filter((t) => awaitsApproval(t.status)).sort((a, b) => a.due.localeCompare(b.due)),
     approved: tasks.filter((t) => isApproved(t.status)),
   };
@@ -31,14 +32,14 @@ export function BranchEntryHome() {
   const declined = open.filter((t) => t.status === "rejected");
   return (
     <>
-      <PageHeader title={name} subtitle={`Welcome, ${me.name}. Enter your branch's figures below. Your branch head approves them.`} />
+      <PageHeader title={name} subtitle={`Welcome, ${me.name}. Enter your branch's figures below. Your branch head approves them, then head office.`} />
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
         <Stat label="To enter" value={open.length} hint={declined.length > 0 ? `${declined.length} declined, to correct` : "Waiting for a figure"} tone={declined.length > 0 ? "rust" : "info"} />
-        <Stat label="With the branch head" value={waiting.length} hint="Waiting for approval" tone="warn" />
+        <Stat label="Waiting for approval" value={waiting.length} hint="Branch head first, then head office" tone="warn" />
         <Stat label="Approved" value={approved.length} hint="Done" tone="good" />
       </div>
       <QuickEntry title="Figures to enter" />
-      <Panel title={`With the branch head (${waiting.length})`}>
+      <Panel title={`Waiting for approval (${waiting.length})`}>
         {waiting.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing is waiting for approval.</p>
         ) : (
@@ -46,7 +47,7 @@ export function BranchEntryHome() {
             {waiting.map((t) => (
               <li key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5">
                 <span className="min-w-0 truncate"><span className="font-semibold">{kpi(t.kpi).name}</span> · {t.period}</span>
-                <span className="flex items-center gap-2 font-semibold">{num(t.value ?? 0, 1)} {kpi(t.kpi).unit} <Chip tone="warn">Waiting</Chip></span>
+                <span className="flex items-center gap-2 font-semibold">{num(t.value ?? 0, 1)} {kpi(t.kpi).unit} {awaitsBranchHead(t) ? <Chip tone="warn">With branch head</Chip> : <Chip tone="info">With head office</Chip>}</span>
               </li>
             ))}
           </ul>
@@ -60,20 +61,21 @@ export function BranchEntryHome() {
 export function BranchHeadHome() {
   const { kpi } = useData();
   const { me, role, patchTask } = useApp();
-  const { name, open, waiting, approved } = useBranch();
+  const { name, open, waiting: sent, approved } = useBranch();
+  const waiting = sent.filter(awaitsBranchHead);
   const [declining, setDeclining] = useState<DataTask | null>(null);
   const [reason, setReason] = useState("");
   const approve = (t: DataTask) => {
-    patchTask(t.id, { status: "approved", approvedBy: me.name }, "approved", `${num(t.value ?? 0, 1)} ${kpi(t.kpi).unit} approved by the branch head`);
-    toast.success(`${kpi(t.kpi).name} approved`);
+    patchTask(t.id, { branchApprovedBy: me.name }, "approved", `${num(t.value ?? 0, 1)} ${kpi(t.kpi).unit} approved by the branch head, sent to head office`);
+    toast.success(`${kpi(t.kpi).name} approved`, { description: "Sent to head office for the final check." });
   };
   return (
     <>
-      <PageHeader title={name} subtitle={`Welcome, ${me.name}. Approve or decline the figures entered for your branch.`} />
+      <PageHeader title={name} subtitle={`Welcome, ${me.name}. Approve or decline the figures entered for your branch. Approved figures go to head office for the final check.`} />
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
         <Stat label="Waiting for you" value={waiting.length} hint="Entered, not yet approved" tone={waiting.length > 0 ? "warn" : "good"} />
-        <Stat label="Still to be entered" value={open.length} hint="With your data entry officer" tone="info" />
-        <Stat label="Approved" value={approved.length} hint="Done" tone="good" />
+        <Stat label="With head office" value={sent.length - waiting.length} hint="Approved by you, final check pending" tone="info" />
+        <Stat label="Fully approved" value={approved.length} hint="Done" tone="good" />
       </div>
       <Panel title={`To approve (${waiting.length})`}>
         {waiting.length === 0 ? (

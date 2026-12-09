@@ -150,6 +150,8 @@ export type DataTask = {
   evidence: string | null;
   enteredBy: string | null;
   approvedBy: string | null;
+  /** The branch head who approved a branch figure; it then goes to the head office checker. */
+  branchApprovedBy: string | null;
   rejection: string | null;
   evidenceRequested: boolean;
 };
